@@ -220,7 +220,7 @@ async function checkSeedStatus() {
     
     let allComplete = true
     for (const check of allChecks) {
-      if (check.expected !== 'N/A') {
+      if (check.expected !== 'N/A' && typeof check.expected === 'number') {
         if (check.count < check.expected) {
           allComplete = false
           console.log(`   ⚠️  ${check.name}: ${check.count}/${check.expected} (incomplete)`)
