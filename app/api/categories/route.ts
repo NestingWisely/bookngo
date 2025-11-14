@@ -38,7 +38,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const category = await createCategory(validationResult.data)
+    // Filter out null values to match the expected type
+    const categoryData = Object.fromEntries(
+      Object.entries(validationResult.data).filter(([_, value]) => value !== null)
+    ) as Omit<Category, 'id' | 'created_at' | 'updated_at'>
+
+    const category = await createCategory(categoryData)
 
     if (!category) {
       return NextResponse.json(
