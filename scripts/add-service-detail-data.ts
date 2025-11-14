@@ -11,7 +11,6 @@ import { createAdminClient } from '../lib/supabase/admin'
 import { uploadImageFromUrl } from '../lib/cloudinary'
 import { enterpriseSeedConfig } from './config/seed-config'
 import {
-  generatePackageName,
   generatePortfolioImageCount,
   generatePackageCount,
   generateReviewCount,
