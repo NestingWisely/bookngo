@@ -40,9 +40,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Filter out null values to match the expected type
-    const categoryData = Object.fromEntries(
-      Object.entries(validationResult.data).filter(([_, value]) => value !== null)
-    ) as Omit<Category, 'id' | 'created_at' | 'updated_at'>
+    const categoryData: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        categoryData[key] = value
+      }
+    }
 
     const category = await createCategory(categoryData)
 
