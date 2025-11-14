@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { type Review } from '@/types'
 import { ReviewItem } from './ReviewItem'
 import { Button } from '@/components/ui/button'
@@ -69,6 +69,13 @@ export function ReviewList({
   const [displayCount, setDisplayCount] = useState(
     showAll ? reviews.length : Math.min(initialDisplayCount, reviews.length)
   )
+
+  // Update displayCount when reviews change and showAll is true
+  useEffect(() => {
+    if (showAll) {
+      setDisplayCount(reviews.length)
+    }
+  }, [reviews.length, showAll])
 
   const displayedReviews = reviews.slice(0, displayCount)
   const hasMore = reviews.length > displayCount
