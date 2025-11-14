@@ -67,7 +67,15 @@ export async function PUT(
       )
     }
 
-    const service = await updateService(id, validationResult.data)
+    // Filter out null values to match the expected type
+    const updateData: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        updateData[key] = value
+      }
+    }
+
+    const service = await updateService(id, updateData)
 
     if (!service) {
       return NextResponse.json(

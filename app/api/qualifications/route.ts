@@ -48,7 +48,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const qualification = await createQualification(validationResult.data)
+    // Filter out null values to match the expected type
+    const qualificationData: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        qualificationData[key] = value
+      }
+    }
+
+    const qualification = await createQualification(qualificationData)
 
     if (!qualification) {
       return NextResponse.json(

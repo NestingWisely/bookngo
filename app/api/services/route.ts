@@ -41,7 +41,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const service = await createService(validationResult.data)
+    // Filter out null values to match the expected type
+    const serviceData: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        serviceData[key] = value
+      }
+    }
+
+    const service = await createService(serviceData)
 
     if (!service) {
       return NextResponse.json(
