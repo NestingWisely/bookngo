@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createCategory } from '@/lib/supabase/crud'
 import { getCategories } from '@/lib/supabase/queries'
 import { categorySchema } from '@/lib/validations/schemas'
+import { type Category } from '@/types'
 
 // GET /api/categories - Get all categories
 export async function GET(request: NextRequest) {
