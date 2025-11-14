@@ -21,17 +21,18 @@ export async function createAuthUser(
   try {
     const supabase = createAdminClient()
 
-    // Check if user already exists
+    // Check if user already exists using listUsers
     try {
-      const { data: existingUser, error: getUserError } = await supabase.auth.admin.getUserByEmail(email)
-      if (existingUser?.user && !getUserError) {
-        // User already exists, return their ID
-        // Note: The trigger should have already created public.users, but we'll verify
-        return existingUser.user.id
+      const { data: users, error: listError } = await supabase.auth.admin.listUsers()
+      if (!listError && users?.users) {
+        const existingUser = users.users.find((u: any) => u.email === email)
+        if (existingUser) {
+          // User already exists, return their ID
+          return existingUser.id
+        }
       }
     } catch (error) {
-      // getUserByEmail might not be available in all Supabase versions
-      // Continue to try creating the user
+      // listUsers might fail, continue to try creating the user
       console.warn('Could not check for existing user:', error)
     }
 
