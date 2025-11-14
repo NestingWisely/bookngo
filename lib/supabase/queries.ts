@@ -6,7 +6,6 @@ import {
   type ServicePackage,
   type Qualification,
   type Review,
-  type Customer,
   type User,
   type Profile,
   type Image,
