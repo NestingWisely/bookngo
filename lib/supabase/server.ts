@@ -9,10 +9,10 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        getAll() {
+        getAll: async () => {
           return cookieStore.getAll()
         },
-        setAll(cookiesToSet) {
+        setAll: async (cookiesToSet) => {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options)
