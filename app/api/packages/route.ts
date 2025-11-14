@@ -48,7 +48,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const packageData = await createServicePackage(validationResult.data)
+    // Filter out null values to match the expected type
+    const packageDataInput: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        packageDataInput[key] = value
+      }
+    }
+
+    const packageData = await createServicePackage(packageDataInput)
 
     if (!packageData) {
       return NextResponse.json(
