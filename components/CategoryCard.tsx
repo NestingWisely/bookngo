@@ -40,7 +40,7 @@ export function CategoryCard({
       {/* Category Image */}
       <div className="relative w-full h-full">
         <Image
-          src={category.image}
+          src={category.image?.url || category.image_url || ''}
           alt={category.name}
           fill
           className="object-cover"
