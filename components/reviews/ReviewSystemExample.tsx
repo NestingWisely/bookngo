@@ -116,7 +116,7 @@ export function ReviewSystemExample({
         <CardContent>
           {reviews.length > 0 && (
             <div className="flex items-center gap-4 mb-4">
-              <StarRating rating={averageRating} size={24} showValue />
+              <StarRating rating={averageRating} starSize={24} showValue />
               <span className="text-sm text-muted-foreground">
                 Based on {reviews.length} review{reviews.length !== 1 ? 's' : ''}
               </span>

@@ -1,0 +1,11 @@
+{
+  "commands": [
+    {
+      "name": "deployNow",
+      "description": "Commit all changes, push to GitHub, and deploy to Vercel production using Vercel CLI",
+      "prompt": "Please execute these commands in sequence in the terminal:\n\n1. First, check if Vercel CLI is installed: `vercel --version`. If not installed, install it: `npm install -g vercel`\n2. Check if logged into Vercel: `vercel whoami`. If not logged in, run: `vercel login` and wait for the user to complete authentication\n3. Check if project is linked to Vercel by looking for `.vercel` directory. If not linked, the deployment will prompt to link it\n4. Check git status: `git status`\n5. Stage all changes: `git add .`\n6. Commit with timestamp: `git commit -m \"Deploy: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')\"` (on Windows PowerShell) or `git commit -m \"Deploy: $(date)\"` (on Unix/Mac)\n7. Push to GitHub: `git push`\n8. Deploy to Vercel production using CLI: `vercel --prod`\n\nIf any step fails, stop immediately and show me the error message. Only proceed to the next step if the previous one succeeded. If Vercel login is required, pause and inform the user they need to complete authentication in the browser. After deployment, show me the deployment URL if available.",
+      "context": "The user wants to deploy their Next.js application using Vercel CLI. This involves ensuring Vercel CLI is installed and connected, committing code changes, pushing to GitHub, and then deploying to Vercel production environment through the CLI."
+    }
+  ]
+}
+

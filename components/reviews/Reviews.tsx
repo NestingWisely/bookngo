@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { type Review, type Service } from '@/types'
 import { Button } from '@/components/ui/button'
-import { StarRating } from './StarRating'
+import { RatingDisplay } from './RatingDisplay'
 import { ReviewList } from './ReviewList'
 import { cn } from '@/lib/utils'
 
@@ -66,29 +66,22 @@ export function Reviews({
   return (
     <section className={cn('space-y-6', className)}>
       {/* Section Header */}
-      <div>
+      {service.rating && service.reviewCount ? (
+        <RatingDisplay
+          rating={service.rating}
+          reviewCount={service.reviewCount}
+          starSize={20}
+          headingSize="md"
+          variant="heading"
+        />
+      ) : (
         <h2
           className="text-[22px] font-semibold leading-[26px] text-foreground mb-2"
           style={{ fontSize: '22px', fontWeight: 600, lineHeight: '26px' }}
         >
-          {service.rating && service.reviewCount
-            ? `${service.rating} out of 5 stars, from ${service.reviewCount} review${service.reviewCount !== 1 ? 's' : ''}`
-            : 'Reviews'}
+          Reviews
         </h2>
-        {service.rating && (
-          <div className="flex items-center gap-2">
-            <StarRating rating={service.rating} size={20} showValue />
-            {service.reviewCount && (
-              <>
-                <span className="text-sm text-muted-foreground">·</span>
-                <span className="text-sm text-muted-foreground">
-                  {service.reviewCount} reviews
-                </span>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Review List */}
       {displayedReviews.length > 0 ? (

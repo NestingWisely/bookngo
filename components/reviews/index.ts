@@ -30,3 +30,6 @@ export type { ReviewListProps } from './ReviewList'
 export { Reviews } from './Reviews'
 export type { ReviewsProps } from './Reviews'
 
+export { RatingDisplay } from './RatingDisplay'
+export type { RatingDisplayProps } from './RatingDisplay'
+

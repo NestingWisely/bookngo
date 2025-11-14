@@ -124,7 +124,7 @@ export function ServiceDetailHeader({
             className="flex items-center gap-1 hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded"
             aria-label={`Rated ${service.rating} out of 5 stars`}
           >
-            <StarRating rating={service.rating} size={16} />
+            <StarRating rating={service.rating} starSize={16} />
             {service.reviewCount && (
               <>
                 <span className="text-sm text-muted-foreground">·</span>

@@ -81,7 +81,7 @@ export function ReviewItem({
 
       {/* Rating and Date */}
       <div className="flex items-center gap-2 flex-wrap">
-        <StarRating rating={review.rating} size={16} />
+        <StarRating rating={review.rating} starSize={16} />
         <span className="text-sm text-muted-foreground">·</span>
         <span className="text-sm text-muted-foreground">
           {review.date || new Date(review.created_at || '').toLocaleDateString('en-US', {
