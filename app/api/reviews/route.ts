@@ -48,7 +48,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const review = await createReview(validationResult.data)
+    // Filter out null values to match the expected type
+    const reviewData: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        reviewData[key] = value
+      }
+    }
+
+    const review = await createReview(reviewData)
 
     if (!review) {
       return NextResponse.json(

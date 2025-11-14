@@ -32,7 +32,15 @@ export async function PUT(
       )
     }
 
-    const review = await updateReview(id, validationResult.data)
+    // Filter out null values to match the expected type
+    const updateData: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        updateData[key] = value
+      }
+    }
+
+    const review = await updateReview(id, updateData)
 
     if (!review) {
       return NextResponse.json(
