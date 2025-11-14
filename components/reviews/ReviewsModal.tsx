@@ -129,6 +129,12 @@ export function ReviewsModal({
   const [isLoading, setIsLoading] = useState(false)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const observerTargetRef = useRef<HTMLDivElement>(null)
+  const displayedReviewsRef = useRef<Review[]>([])
+  
+  // Keep ref in sync with state
+  useEffect(() => {
+    displayedReviewsRef.current = displayedReviews
+  }, [displayedReviews])
 
   // Reset displayed reviews when modal opens
   useEffect(() => {
@@ -143,44 +149,99 @@ export function ReviewsModal({
 
   // Load more reviews function
   const loadMoreReviews = useCallback(() => {
-    if (isLoading || displayedReviews.length >= reviews.length) {
-      return
-    }
-
-    setIsLoading(true)
-    
-    // Simulate slight delay for better UX
-    setTimeout(() => {
-      const nextBatch = reviews.slice(0, displayedReviews.length + batchSize)
-      setDisplayedReviews(nextBatch)
-      setIsLoading(false)
-    }, 300)
-  }, [displayedReviews.length, reviews, batchSize, isLoading])
+    setDisplayedReviews((prev) => {
+      if (prev.length >= reviews.length) {
+        return prev
+      }
+      const nextBatch = reviews.slice(0, prev.length + batchSize)
+      return nextBatch
+    })
+  }, [reviews, batchSize])
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
-    if (!open || !observerTargetRef.current) return
+    if (!open) return
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && displayedReviews.length < reviews.length && !isLoading) {
-          loadMoreReviews()
+    let observer: IntersectionObserver | null = null
+    let scrollContainer: HTMLDivElement | null = null
+    let scrollHandler: (() => void) | null = null
+
+    const handleLoadMore = () => {
+      const currentLength = displayedReviewsRef.current.length
+      if (currentLength >= reviews.length) return
+
+      setIsLoading((prevLoading) => {
+        if (prevLoading) return prevLoading
+
+        setTimeout(() => {
+          setDisplayedReviews((prev) => {
+            if (prev.length >= reviews.length) {
+              setIsLoading(false)
+              return prev
+            }
+            const nextBatch = reviews.slice(0, prev.length + batchSize)
+            setIsLoading(false)
+            return nextBatch
+          })
+        }, 200)
+
+        return true
+      })
+    }
+
+    // Wait for DOM to be ready
+    const timeoutId = setTimeout(() => {
+      if (!observerTargetRef.current || !scrollContainerRef.current) return
+
+      scrollContainer = scrollContainerRef.current
+
+      // Create observer with scroll container as root
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0]
+          if (entry.isIntersecting) {
+            handleLoadMore()
+          }
+        },
+        {
+          root: scrollContainer,
+          rootMargin: '100px',
+          threshold: 0.1,
         }
-      },
-      {
-        root: scrollContainerRef.current,
-        rootMargin: '200px',
-        threshold: 0.1,
-      }
-    )
+      )
 
-    const currentTarget = observerTargetRef.current
-    observer.observe(currentTarget)
+      const currentTarget = observerTargetRef.current
+      if (currentTarget && observer) {
+        observer.observe(currentTarget)
+      }
+
+      // Also add scroll event listener as fallback
+      scrollHandler = () => {
+        if (!scrollContainer || !observerTargetRef.current) return
+        
+        const target = observerTargetRef.current
+        const containerRect = scrollContainer.getBoundingClientRect()
+        const targetRect = target.getBoundingClientRect()
+        
+        // Check if target is near the bottom of the container
+        if (targetRect.top <= containerRect.bottom + 200) {
+          handleLoadMore()
+        }
+      }
+
+      scrollContainer.addEventListener('scroll', scrollHandler)
+    }, 100)
 
     return () => {
-      observer.disconnect()
+      clearTimeout(timeoutId)
+      if (observer) {
+        observer.disconnect()
+      }
+      if (scrollContainer && scrollHandler) {
+        scrollContainer.removeEventListener('scroll', scrollHandler)
+      }
     }
-  }, [open, displayedReviews.length, reviews.length, loadMoreReviews, isLoading])
+  }, [open, reviews.length, batchSize])
 
   const hasMore = displayedReviews.length < reviews.length
 
