@@ -9,6 +9,7 @@ import {
   deleteCategory,
 } from '@/lib/supabase/crud'
 import { categoryUpdateSchema } from '@/lib/validations/schemas'
+import { type Category } from '@/types'
 
 // GET /api/categories/[id] - Get a category by ID
 export async function GET(
