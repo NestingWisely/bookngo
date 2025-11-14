@@ -32,7 +32,7 @@ export function ServicePackage({
         {pkg.image && (
           <div className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden">
             <Image
-              src={pkg.image}
+              src={typeof pkg.image === 'string' ? pkg.image : pkg.image?.url || pkg.image_url || ''}
               alt={pkg.name}
               fill
               className="object-cover"
