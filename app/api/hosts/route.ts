@@ -38,7 +38,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const host = await createHost(validationResult.data)
+    // Filter out null values to match the expected type
+    const hostData: any = {}
+    for (const [key, value] of Object.entries(validationResult.data)) {
+      if (value !== null) {
+        hostData[key] = value
+      }
+    }
+
+    const host = await createHost(hostData)
 
     if (!host) {
       return NextResponse.json(
