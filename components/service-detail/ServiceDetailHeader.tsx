@@ -26,6 +26,10 @@ export interface ServiceDetailHeaderProps {
    */
   onSave?: () => void
   /**
+   * Callback when reviews link is clicked
+   */
+  onReviewsClick?: () => void
+  /**
    * Whether the service is saved to wishlist
    */
   isSaved?: boolean
@@ -55,6 +59,7 @@ export function ServiceDetailHeader({
   host,
   onShare,
   onSave,
+  onReviewsClick,
   isSaved = false,
   className,
 }: ServiceDetailHeaderProps) {
@@ -128,9 +133,17 @@ export function ServiceDetailHeader({
             {service.reviewCount && (
               <>
                 <span className="text-sm text-muted-foreground">·</span>
-                <span className="text-sm text-muted-foreground">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onReviewsClick?.()
+                  }}
+                  className="text-sm text-muted-foreground hover:text-foreground underline cursor-pointer transition-colors"
+                  aria-label={`View ${service.reviewCount} reviews`}
+                >
                   {service.reviewCount} review{service.reviewCount !== 1 ? 's' : ''}
-                </span>
+                </button>
               </>
             )}
           </button>

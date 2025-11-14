@@ -1,12 +1,15 @@
 'use client'
 
+import { useState } from 'react'
 import { ServiceDetailHeader } from './ServiceDetailHeader'
-import { type Service, type Host } from '@/types'
+import { ReviewsModal } from '@/components/reviews/ReviewsModal'
+import { type Service, type Host, type Review } from '@/types'
 
 export interface ServiceDetailHeaderClientProps {
   service: Service
   host?: Host
   isSaved?: boolean
+  reviews?: Review[]
   onShare?: () => void
   onSave?: () => void
   className?: string
@@ -19,10 +22,13 @@ export function ServiceDetailHeaderClient({
   service,
   host,
   isSaved,
+  reviews = [],
   onShare,
   onSave,
   className,
 }: ServiceDetailHeaderClientProps) {
+  const [isReviewsModalOpen, setIsReviewsModalOpen] = useState(false)
+
   const handleShare = async () => {
     if (onShare) {
       onShare()
@@ -52,15 +58,34 @@ export function ServiceDetailHeaderClient({
     }
   }
 
+  const handleReviewsClick = () => {
+    if (service.reviewCount && service.reviewCount > 0) {
+      setIsReviewsModalOpen(true)
+    }
+  }
+
   return (
-    <ServiceDetailHeader
-      service={service}
-      host={host}
-      isSaved={isSaved}
-      onShare={handleShare}
-      onSave={onSave}
-      className={className}
-    />
+    <>
+      <ServiceDetailHeader
+        service={service}
+        host={host}
+        isSaved={isSaved}
+        onShare={handleShare}
+        onSave={onSave}
+        onReviewsClick={handleReviewsClick}
+        className={className}
+      />
+      {reviews.length > 0 && (
+        <ReviewsModal
+          open={isReviewsModalOpen}
+          onOpenChange={setIsReviewsModalOpen}
+          service={service}
+          reviews={reviews}
+          isServiceProvider={false}
+          batchSize={10}
+        />
+      )}
+    </>
   )
 }
 

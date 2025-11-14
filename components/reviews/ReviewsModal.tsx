@@ -1,0 +1,265 @@
+'use client'
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { type Review, type Service } from '@/types'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { ReviewList } from './ReviewList'
+import { RatingDisplay } from './RatingDisplay'
+import { cn } from '@/lib/utils'
+
+export interface ReviewsModalProps {
+  /**
+   * Whether the modal is open
+   */
+  open: boolean
+  /**
+   * Callback when modal should close
+   */
+  onOpenChange: (open: boolean) => void
+  /**
+   * Array of all reviews
+   */
+  reviews: Review[]
+  /**
+   * Optional service data for displaying rating and review count in header
+   */
+  service?: Service
+  /**
+   * Optional rating value (used if service is not provided)
+   */
+  rating?: number
+  /**
+   * Optional review count (used if service is not provided)
+   */
+  reviewCount?: number
+  /**
+   * Modal title (default: "Reviews")
+   */
+  title?: string
+  /**
+   * Empty state message (default: "No reviews yet. Be the first to review this service!")
+   */
+  emptyMessage?: string
+  /**
+   * Whether the current user is the service provider (can reply to reviews)
+   */
+  isServiceProvider?: boolean
+  /**
+   * Callback when host reply is submitted
+   */
+  onHostReply?: (reviewId: string, reply: string) => Promise<void>
+  /**
+   * Number of reviews to load per batch (default: 10)
+   */
+  batchSize?: number
+  /**
+   * Maximum width of the modal (default: "max-w-4xl")
+   */
+  maxWidth?: string
+  /**
+   * Additional CSS classes
+   */
+  className?: string
+}
+
+/**
+ * ReviewsModal - A fully reusable modal component for displaying reviews with infinite scrolling
+ * 
+ * Shows first batch of reviews (default 10) and loads more as user scrolls.
+ * Can be used anywhere in the application with flexible configuration options.
+ * 
+ * @example
+ * ```tsx
+ * // Basic usage with service object
+ * <ReviewsModal
+ *   open={isOpen}
+ *   onOpenChange={setIsOpen}
+ *   service={service}
+ *   reviews={allReviews}
+ * />
+ * ```
+ * 
+ * @example
+ * ```tsx
+ * // Usage without service object (just reviews)
+ * <ReviewsModal
+ *   open={isOpen}
+ *   onOpenChange={setIsOpen}
+ *   reviews={reviews}
+ *   rating={4.5}
+ *   reviewCount={42}
+ *   title="Customer Reviews"
+ * />
+ * ```
+ * 
+ * @example
+ * ```tsx
+ * // Custom configuration
+ * <ReviewsModal
+ *   open={isOpen}
+ *   onOpenChange={setIsOpen}
+ *   reviews={reviews}
+ *   batchSize={20}
+ *   maxWidth="max-w-6xl"
+ *   emptyMessage="No reviews available"
+ * />
+ * ```
+ */
+export function ReviewsModal({
+  open,
+  onOpenChange,
+  reviews,
+  service,
+  rating,
+  reviewCount,
+  title = 'Reviews',
+  emptyMessage = "No reviews yet. Be the first to review this service!",
+  isServiceProvider = false,
+  onHostReply,
+  batchSize = 10,
+  maxWidth = 'max-w-4xl',
+  className,
+}: ReviewsModalProps) {
+  const [displayedReviews, setDisplayedReviews] = useState<Review[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const observerTargetRef = useRef<HTMLDivElement>(null)
+
+  // Reset displayed reviews when modal opens
+  useEffect(() => {
+    if (open) {
+      const initialReviews = reviews.slice(0, batchSize)
+      setDisplayedReviews(initialReviews)
+    } else {
+      // Reset when modal closes
+      setDisplayedReviews([])
+    }
+  }, [open, reviews, batchSize])
+
+  // Load more reviews function
+  const loadMoreReviews = useCallback(() => {
+    if (isLoading || displayedReviews.length >= reviews.length) {
+      return
+    }
+
+    setIsLoading(true)
+    
+    // Simulate slight delay for better UX
+    setTimeout(() => {
+      const nextBatch = reviews.slice(0, displayedReviews.length + batchSize)
+      setDisplayedReviews(nextBatch)
+      setIsLoading(false)
+    }, 300)
+  }, [displayedReviews.length, reviews, batchSize, isLoading])
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    if (!open || !observerTargetRef.current) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && displayedReviews.length < reviews.length && !isLoading) {
+          loadMoreReviews()
+        }
+      },
+      {
+        root: scrollContainerRef.current,
+        rootMargin: '200px',
+        threshold: 0.1,
+      }
+    )
+
+    const currentTarget = observerTargetRef.current
+    observer.observe(currentTarget)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [open, displayedReviews.length, reviews.length, loadMoreReviews, isLoading])
+
+  const hasMore = displayedReviews.length < reviews.length
+
+  // Get rating and review count from service or props
+  const displayRating = service?.rating ?? rating
+  const displayReviewCount = service?.reviewCount ?? reviewCount
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={cn(maxWidth, 'max-h-[90vh] flex flex-col p-0', className)}>
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border flex-shrink-0">
+          <DialogTitle className="text-2xl font-semibold">
+            {title}
+          </DialogTitle>
+          {displayRating && displayReviewCount && (
+            <div className="pt-2">
+              <RatingDisplay
+                rating={displayRating}
+                reviewCount={displayReviewCount}
+                starSize={20}
+                headingSize="sm"
+                variant="inline"
+              />
+            </div>
+          )}
+        </DialogHeader>
+
+        {/* Scrollable content area */}
+        <div
+          ref={scrollContainerRef}
+          className="flex-1 overflow-y-auto px-6 py-4 min-h-0"
+          style={{ maxHeight: 'calc(90vh - 200px)' }}
+        >
+          {displayedReviews.length > 0 ? (
+            <div className="space-y-6">
+              <ReviewList
+                reviews={displayedReviews}
+                isServiceProvider={isServiceProvider}
+                onHostReply={onHostReply}
+                showAll={true}
+                maxTextLength={200}
+              />
+
+              {/* Loading indicator and observer target */}
+              {hasMore && (
+                <div
+                  ref={observerTargetRef}
+                  className="flex flex-col items-center justify-center py-8"
+                >
+                  {isLoading && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                      <span>Loading more reviews...</span>
+                    </div>
+                  )}
+                  {!isLoading && (
+                    <div className="text-sm text-muted-foreground">
+                      Scroll to load more reviews
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!hasMore && displayedReviews.length > 0 && (
+                <div className="text-center py-4 text-sm text-muted-foreground">
+                  You've reached the end of the reviews
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">
+                {emptyMessage}
+              </p>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+

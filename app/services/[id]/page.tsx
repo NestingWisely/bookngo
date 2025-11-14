@@ -114,6 +114,7 @@ export default async function ServiceDetailsPage({
                   service={service}
                   host={service.host}
                   isSaved={service.isSaved}
+                  reviews={reviews}
                 />
               </div>
 
