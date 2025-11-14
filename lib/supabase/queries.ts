@@ -251,7 +251,7 @@ function transformQualification(row: any): Qualification {
 /**
  * Transform database row to Customer type
  */
-function transformCustomer(row: any): Customer {
+function transformCustomer(row: any): any {
   return {
     id: row.id,
     first_name: row.first_name,
