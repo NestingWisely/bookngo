@@ -3,7 +3,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { getService, updateService, deleteService } from '@/lib/supabase/crud'
+import { getService } from '@/lib/supabase/queries'
+import { updateService, deleteService } from '@/lib/supabase/crud'
 import { serviceUpdateSchema } from '@/lib/validations/schemas'
 
 // GET /api/services/[id] - Get a service by ID

@@ -1962,3 +1962,197 @@ export async function deleteProfile(id: string): Promise<boolean> {
   }
 }
 
+// ============================================================================
+// CUSTOMER CRUD OPERATIONS
+// ============================================================================
+
+/**
+ * Create a new customer
+ */
+export async function createCustomer(
+  customer: {
+    first_name: string
+    last_name: string
+    email: string
+    avatar?: string | null
+    location?: string | null
+    phone?: string | null
+  }
+): Promise<any | null> {
+  try {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase
+      .from('customers')
+      .insert({
+        first_name: customer.first_name,
+        last_name: customer.last_name,
+        email: customer.email,
+        avatar: customer.avatar,
+        location: customer.location,
+        phone: customer.phone,
+      })
+      .select()
+      .single()
+
+    if (error || !data) {
+      console.error('Error creating customer:', error)
+      return null
+    }
+
+    return {
+      id: data.id,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      email: data.email,
+      avatar: data.avatar,
+      location: data.location,
+      phone: data.phone,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+    }
+  } catch (error) {
+    console.error('Error in createCustomer:', error)
+    return null
+  }
+}
+
+/**
+ * Get all customers
+ */
+export async function getCustomers(): Promise<any[]> {
+  try {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase.from('customers').select('*').order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error fetching customers:', error)
+      return []
+    }
+
+    return (
+      data?.map((customer) => ({
+        id: customer.id,
+        first_name: customer.first_name,
+        last_name: customer.last_name,
+        email: customer.email,
+        avatar: customer.avatar,
+        location: customer.location,
+        phone: customer.phone,
+        created_at: customer.created_at,
+        updated_at: customer.updated_at,
+      })) || []
+    )
+  } catch (error) {
+    console.error('Error in getCustomers:', error)
+    return []
+  }
+}
+
+/**
+ * Get a customer by ID
+ */
+export async function getCustomerById(id: string): Promise<any | null> {
+  try {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase.from('customers').select('*').eq('id', id).single()
+
+    if (error || !data) {
+      console.error('Error fetching customer:', error)
+      return null
+    }
+
+    return {
+      id: data.id,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      email: data.email,
+      avatar: data.avatar,
+      location: data.location,
+      phone: data.phone,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+    }
+  } catch (error) {
+    console.error('Error in getCustomerById:', error)
+    return null
+  }
+}
+
+/**
+ * Update a customer
+ */
+export async function updateCustomer(
+  id: string,
+  updates: {
+    first_name?: string
+    last_name?: string
+    email?: string
+    avatar?: string | null
+    location?: string | null
+    phone?: string | null
+  }
+): Promise<any | null> {
+  try {
+    const supabase = await createClient()
+
+    const updateData: any = {}
+    if (updates.first_name !== undefined) updateData.first_name = updates.first_name
+    if (updates.last_name !== undefined) updateData.last_name = updates.last_name
+    if (updates.email !== undefined) updateData.email = updates.email
+    if (updates.avatar !== undefined) updateData.avatar = updates.avatar
+    if (updates.location !== undefined) updateData.location = updates.location
+    if (updates.phone !== undefined) updateData.phone = updates.phone
+
+    const { data, error } = await supabase
+      .from('customers')
+      .update(updateData)
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (error || !data) {
+      console.error('Error updating customer:', error)
+      return null
+    }
+
+    return {
+      id: data.id,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      email: data.email,
+      avatar: data.avatar,
+      location: data.location,
+      phone: data.phone,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+    }
+  } catch (error) {
+    console.error('Error in updateCustomer:', error)
+    return null
+  }
+}
+
+/**
+ * Delete a customer
+ */
+export async function deleteCustomer(id: string): Promise<boolean> {
+  try {
+    const supabase = await createClient()
+
+    const { error } = await supabase.from('customers').delete().eq('id', id)
+
+    if (error) {
+      console.error('Error deleting customer:', error)
+      return false
+    }
+
+    return true
+  } catch (error) {
+    console.error('Error in deleteCustomer:', error)
+    return false
+  }
+}
+
