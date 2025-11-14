@@ -168,18 +168,10 @@ export function ReviewsModal({
     let isLoadingRef = false
 
     const handleLoadMore = () => {
-      if (isLoadingRef) {
-        console.log('handleLoadMore: Already loading, skipping')
-        return
-      }
+      if (isLoadingRef) return
       
       const currentLength = displayedReviewsRef.current.length
-      console.log('handleLoadMore: currentLength=', currentLength, 'reviews.length=', reviews.length)
-      
-      if (currentLength >= reviews.length) {
-        console.log('handleLoadMore: All reviews already loaded')
-        return
-      }
+      if (currentLength >= reviews.length) return
 
       // Set loading state synchronously to prevent multiple calls
       isLoadingRef = true
@@ -187,19 +179,16 @@ export function ReviewsModal({
 
       // Calculate next batch size
       const nextBatchSize = Math.min(batchSize, reviews.length - currentLength)
-      console.log('handleLoadMore: Loading next batch of', nextBatchSize, 'reviews')
 
       setTimeout(() => {
         setDisplayedReviews((prev) => {
           const newLength = prev.length + nextBatchSize
           if (newLength >= reviews.length) {
-            console.log('handleLoadMore: Loaded all reviews, total:', reviews.length)
             isLoadingRef = false
             setIsLoading(false)
             return reviews // Return all reviews
           }
           const nextBatch = reviews.slice(0, newLength)
-          console.log('handleLoadMore: Loaded batch, new total:', nextBatch.length)
           isLoadingRef = false
           setIsLoading(false)
           return nextBatch

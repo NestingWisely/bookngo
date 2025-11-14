@@ -59,12 +59,8 @@ export function ServiceDetailHeaderClient({
   }
 
   const handleReviewsClick = () => {
-    console.log('handleReviewsClick called', { reviewCount: service.reviewCount, reviewsLength: reviews.length })
     if (service.reviewCount && service.reviewCount > 0) {
-      console.log('Opening modal')
       setIsReviewsModalOpen(true)
-    } else {
-      console.log('Not opening modal - no reviews')
     }
   }
 
