@@ -238,7 +238,7 @@ export function ReviewsModal({
       let lastScrollTop = scrollContainer.scrollTop
       
       scrollHandler = () => {
-        if (scrollTimeout || isLoadingRef) return
+        if (scrollTimeout || isLoadingRef || !scrollContainer) return
         
         const currentScrollTop = scrollContainer.scrollTop
         // Only trigger if scrolling down
