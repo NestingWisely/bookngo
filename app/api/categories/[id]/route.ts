@@ -70,7 +70,12 @@ export async function PUT(
       )
     }
 
-    const category = await updateCategory(id, validationResult.data)
+    // Filter out null values to match the expected type
+    const updateData = Object.fromEntries(
+      Object.entries(validationResult.data).filter(([_, value]) => value !== null)
+    ) as Partial<Omit<Category, 'id' | 'created_at' | 'updated_at'>>
+
+    const category = await updateCategory(id, updateData)
 
     if (!category) {
       return NextResponse.json(
