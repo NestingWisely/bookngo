@@ -55,7 +55,6 @@ async function checkUserCounts() {
       database: dbName,
       ssl: {
         rejectUnauthorized: false,
-        require: true,
       },
     })
     
