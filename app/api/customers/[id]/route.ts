@@ -16,10 +16,11 @@ import { getCustomerById, updateCustomer, deleteCustomer } from '@/lib/supabase/
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const customer = await getCustomerById(params.id)
+    const { id } = await params
+    const customer = await getCustomerById(id)
     
     if (!customer) {
       return NextResponse.json(
@@ -44,7 +45,7 @@ export async function GET(
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const body = await request.json()
@@ -59,7 +60,8 @@ export async function PUT(
     }
 
     // Update customer
-    const customer = await updateCustomer(params.id, validationResult.data)
+    const { id } = await params
+    const customer = await updateCustomer(id, validationResult.data)
     
     if (!customer) {
       return NextResponse.json(
@@ -84,10 +86,11 @@ export async function PUT(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const success = await deleteCustomer(params.id)
+    const { id } = await params
+    const success = await deleteCustomer(id)
     
     if (!success) {
       return NextResponse.json(

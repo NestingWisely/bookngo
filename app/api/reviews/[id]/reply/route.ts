@@ -10,10 +10,10 @@ import { hostReplySchema } from '@/lib/validations/schemas'
 // PUT /api/reviews/[id]/reply - Add or update a host reply
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
 
     if (!id) {
       return NextResponse.json(
