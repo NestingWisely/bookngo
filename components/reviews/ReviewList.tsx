@@ -39,6 +39,18 @@ export interface ReviewListProps {
    * Empty state message
    */
   emptyMessage?: string
+  /**
+   * Service provider name
+   */
+  providerName?: string
+  /**
+   * Service provider avatar URL
+   */
+  providerAvatarUrl?: string
+  /**
+   * Service provider profile link
+   */
+  providerProfileLink?: string
 }
 
 /**
@@ -65,6 +77,9 @@ export function ReviewList({
   className,
   maxTextLength = 200,
   emptyMessage = 'No reviews yet. Be the first to review this service!',
+  providerName,
+  providerAvatarUrl,
+  providerProfileLink,
 }: ReviewListProps) {
   const [displayCount, setDisplayCount] = useState(
     showAll ? reviews.length : Math.min(initialDisplayCount, reviews.length)
@@ -97,6 +112,9 @@ export function ReviewList({
           isServiceProvider={isServiceProvider}
           onHostReply={onHostReply}
           maxTextLength={maxTextLength}
+          providerName={providerName}
+          providerAvatarUrl={providerAvatarUrl}
+          providerProfileLink={providerProfileLink}
         />
       ))}
 

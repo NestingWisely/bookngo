@@ -33,6 +33,18 @@ export interface ReviewItemProps {
    * Whether to show the full review text by default
    */
   showFullText?: boolean
+  /**
+   * Service provider name
+   */
+  providerName?: string
+  /**
+   * Service provider avatar URL
+   */
+  providerAvatarUrl?: string
+  /**
+   * Service provider profile link
+   */
+  providerProfileLink?: string
 }
 
 /**
@@ -56,6 +68,9 @@ export function ReviewItem({
   maxTextLength = 200,
   className,
   showFullText = false,
+  providerName,
+  providerAvatarUrl,
+  providerProfileLink,
 }: ReviewItemProps) {
   const [isExpanded, setIsExpanded] = useState(showFullText)
   const isLongReview = review.text.length > maxTextLength
@@ -114,6 +129,9 @@ export function ReviewItem({
           replyDate={review.host_reply_date || review.updated_at}
           isEditable={isServiceProvider}
           onUpdate={onHostReply ? (reply) => onHostReply(review.id, reply) : undefined}
+          providerName={providerName}
+          providerAvatarUrl={providerAvatarUrl}
+          providerProfileLink={providerProfileLink}
         />
       ) : isServiceProvider && onHostReply ? (
         <HostReply
@@ -121,6 +139,9 @@ export function ReviewItem({
           onUpdate={async (reply) => {
             await onHostReply(review.id, reply)
           }}
+          providerName={providerName}
+          providerAvatarUrl={providerAvatarUrl}
+          providerProfileLink={providerProfileLink}
         />
       ) : null}
     </div>
