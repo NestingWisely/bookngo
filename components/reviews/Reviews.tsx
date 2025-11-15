@@ -20,6 +20,11 @@ export interface ReviewsProps {
    * Callback when host reply is submitted
    */
   onHostReply?: (reviewId: string, reply: string) => Promise<void>
+  /**
+   * Callback when "Show all reviews" button is clicked
+   * If provided, opens the reviews modal instead of showing all reviews on the page
+   */
+  onShowAllClick?: () => void
 }
 
 /**
@@ -33,6 +38,7 @@ export function Reviews({
   className,
   isServiceProvider = false,
   onHostReply,
+  onShowAllClick,
 }: ReviewsProps) {
   const [showAllReviews, setShowAllReviews] = useState(showAll)
 
@@ -73,6 +79,10 @@ export function Reviews({
           starSize={20}
           headingSize="md"
           variant="heading"
+          onClick={onShowAllClick}
+          role={onShowAllClick ? 'button' : undefined}
+          tabIndex={onShowAllClick ? 0 : undefined}
+          aria-label={onShowAllClick ? `View all ${service.reviewCount} reviews` : undefined}
         />
       ) : (
         <h2
@@ -106,7 +116,13 @@ export function Reviews({
           <Button
             variant="outline"
             className="rounded-lg"
-            onClick={() => setShowAllReviews(true)}
+            onClick={() => {
+              if (onShowAllClick) {
+                onShowAllClick()
+              } else {
+                setShowAllReviews(true)
+              }
+            }}
           >
             Show all {reviews.length} reviews
           </Button>

@@ -123,11 +123,17 @@ const RatingDisplay = React.forwardRef<HTMLDivElement, RatingDisplayProps>(
       : ''
     const fullText = reviewText ? `${ratingText}, ${reviewText}` : ratingText
 
+    const isClickable = !!props.onClick
+
     if (variant === 'inline') {
       return (
         <div
           ref={ref}
-          className={cn(ratingDisplayVariants({ variant }), className)}
+          className={cn(
+            ratingDisplayVariants({ variant }),
+            isClickable && 'cursor-pointer hover:opacity-80 transition-opacity',
+            className
+          )}
           {...props}
         >
           <StarRating 
@@ -152,7 +158,11 @@ const RatingDisplay = React.forwardRef<HTMLDivElement, RatingDisplayProps>(
     return (
       <div
         ref={ref}
-        className={cn(ratingDisplayVariants({ variant }), className)}
+        className={cn(
+          ratingDisplayVariants({ variant }),
+          isClickable && 'cursor-pointer hover:opacity-80 transition-opacity',
+          className
+        )}
         {...props}
       >
         {/* Heading with formatted rating */}

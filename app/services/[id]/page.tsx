@@ -4,7 +4,7 @@ import { ServiceDetailHeaderClient } from '@/components/service-detail/ServiceDe
 import { ServicePackageSelector } from '@/components/service-detail'
 import { Qualifications } from '@/components/Qualifications'
 import { Portfolio } from '@/components/Portfolio'
-import { Reviews } from '@/components/reviews'
+import { ReviewsClient } from '@/components/reviews'
 import { Location } from '@/components/Location'
 import { ThingsToKnow } from '@/components/ThingsToKnow'
 import { VettedBadge } from '@/components/VettedBadge'
@@ -162,7 +162,7 @@ export default async function ServiceDetailsPage({
 
               {/* Reviews */}
               {reviews.length > 0 && (
-                <Reviews
+                <ReviewsClient
                   service={service}
                   reviews={reviews}
                   isServiceProvider={false}

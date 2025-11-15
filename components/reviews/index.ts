@@ -36,3 +36,6 @@ export type { RatingDisplayProps } from './RatingDisplay'
 export { ReviewsModal } from './ReviewsModal'
 export type { ReviewsModalProps } from './ReviewsModal'
 
+export { ReviewsClient } from './ReviewsClient'
+export type { ReviewsClientProps } from './ReviewsClient'
+
