@@ -1,13 +1,14 @@
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ServiceDetailHeaderClient } from '@/components/service-detail/ServiceDetailHeaderClient'
-import { ServiceBookingCard, ServicePackageSelector } from '@/components/service-detail'
+import { ServicePackageSelector } from '@/components/service-detail'
 import { Qualifications } from '@/components/Qualifications'
 import { Portfolio } from '@/components/Portfolio'
 import { Reviews } from '@/components/reviews'
 import { Location } from '@/components/Location'
 import { ThingsToKnow } from '@/components/ThingsToKnow'
 import { VettedBadge } from '@/components/VettedBadge'
+import { ServiceBookingCardClient, SelectedPackageProvider } from '@/components/service-detail'
 import { type Service, type Host, type NavigationItem } from '@/types'
 import { getService } from '@/lib/supabase/queries'
 import { getReviews } from '@/lib/supabase/queries'
@@ -82,15 +83,16 @@ export default async function ServiceDetailsPage({
 
       {/* Main Content */}
       <div className="flex-1">
-        {/* Content wrapper: responsive with proper max-width and padding */}
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Two-column layout: Left (364px sticky) + Right (flexible width) with 59px gap */}
-          <div className="grid grid-cols-1 lg:grid-cols-[364px_1fr] gap-0 lg:gap-[59px]">
-            {/* Left Column - Sticky Cover Image + Header + Booking Card */}
-            <div className="lg:sticky lg:top-[80px] lg:self-start space-y-0">
+        <SelectedPackageProvider>
+          {/* Content wrapper: responsive with proper max-width and padding */}
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Two-column layout: Left (344px sticky) + Right (flexible width) with 59px gap - Matching Airbnb exactly */}
+          <div className="grid grid-cols-1 lg:grid-cols-[344px_1fr] gap-0 lg:gap-[59px]">
+            {/* Left Column - Cover Image + Header + Reserve Button (sticky at bottom) */}
+            <div className="lg:sticky lg:top-[80px] lg:self-start lg:h-[calc(100vh-80px)] lg:flex lg:flex-col space-y-0">
               {/* Cover Image - At the very top */}
               {(service.image?.url || service.image_url) && (
-                <div className="mb-0 w-full overflow-hidden rounded-lg">
+                <div className="mb-0 w-full overflow-hidden rounded-lg flex-shrink-0">
                   <button
                     type="button"
                     className="w-full aspect-[16/9] relative overflow-hidden rounded-lg hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
@@ -101,7 +103,7 @@ export default async function ServiceDetailsPage({
                       alt={service.image?.alt_text || service.title || 'Service cover image'}
                       fill
                       className="object-cover"
-                      sizes="(max-width: 1024px) 100vw, 364px"
+                      sizes="(max-width: 1024px) 100vw, 344px"
                       priority
                     />
                   </button>
@@ -109,7 +111,7 @@ export default async function ServiceDetailsPage({
               )}
 
               {/* Header */}
-              <div className="mb-0">
+              <div className="mb-0 flex-shrink-0">
                 <ServiceDetailHeaderClient
                   service={service}
                   host={service.host}
@@ -118,12 +120,11 @@ export default async function ServiceDetailsPage({
                 />
               </div>
 
-              {/* Booking Card - Below header in same column */}
-              <div className="mt-0">
-                <ServiceBookingCard
+              {/* Booking Card - Floating and sticky at bottom */}
+              <div className="mt-auto pt-6 flex-shrink-0">
+                <ServiceBookingCardClient
                   service={service}
-                  packages={service.packages || []}
-                  showDatePicker={true}
+                  host={service.host}
                 />
               </div>
             </div>
@@ -190,6 +191,7 @@ export default async function ServiceDetailsPage({
             </div>
           </div>
         </div>
+        </SelectedPackageProvider>
       </div>
 
       <Footer showBrand={true} />

@@ -1,174 +1,149 @@
 'use client'
 
-import { useState } from 'react'
-import { type Service, type ServicePackage } from '@/types'
-import { Button } from '@/components/ui/button'
+import { useRouter } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
-import { ServicePackageSelector } from './ServicePackageSelector'
+import { Button } from '@/components/ui/button'
+import { type Service, type ServicePackage } from '@/types'
 import { cn } from '@/lib/utils'
-import { Calendar } from 'lucide-react'
 
 export interface ServiceBookingCardProps {
   /**
-   * The service data
+   * Service information including packages and pricing
    */
   service: Service
   /**
-   * Available service packages
+   * Currently selected package (if any)
    */
-  packages?: ServicePackage[]
+  selectedPackage?: ServicePackage | null
   /**
-   * Currently selected package ID
-   */
-  selectedPackageId?: string
-  /**
-   * Callback when package is selected
-   */
-  onPackageSelect?: (pkg: ServicePackage) => void
-  /**
-   * Callback when reserve button is clicked
-   */
-  onReserve?: (selectedPackage?: ServicePackage) => void
-  /**
-   * Whether to show date picker
-   */
-  showDatePicker?: boolean
-  /**
-   * Callback when date picker is opened
-   */
-  onShowDates?: () => void
-  /**
-   * Additional CSS classes
+   * Custom className for the card container
    */
   className?: string
+  /**
+   * Custom className for the content area
+   */
+  contentClassName?: string
+  /**
+   * Custom reserve button text
+   * @default "Reserve"
+   */
+  reserveButtonText?: string
+  /**
+   * Custom handler for reserve button click
+   * If not provided, defaults to navigating to /book page
+   */
+  onReserve?: (serviceId: string, packageId?: string) => void
+  /**
+   * Whether the card should be sticky at the bottom
+   * @default true
+   */
+  sticky?: boolean
 }
 
 /**
- * ServiceBookingCard - Reusable booking card component for service detail pages
- * Matches Airbnb service detail page design exactly
- * Sticky positioning on desktop, full width on mobile
+ * ServiceBookingCard - Reusable booking card component using Shadcn UI
+ * 
+ * Displays service pricing and a reserve button. Automatically calculates
+ * the lowest price when multiple packages are available.
  * 
  * @example
  * ```tsx
  * <ServiceBookingCard
  *   service={service}
- *   packages={packages}
- *   onReserve={(pkg) => handleReserve(pkg)}
- *   onShowDates={() => openDatePicker()}
+ *   selectedPackage={selectedPackage}
+ *   onReserve={(serviceId, packageId) => {
+ *     // Custom reserve handler
+ *   }}
  * />
  * ```
  */
 export function ServiceBookingCard({
   service,
-  packages = [],
-  selectedPackageId,
-  onPackageSelect,
-  onReserve,
-  showDatePicker = false,
-  onShowDates,
+  selectedPackage,
   className,
+  contentClassName,
+  reserveButtonText = 'Reserve',
+  onReserve,
+  sticky = true,
 }: ServiceBookingCardProps) {
-  const [selectedPackage, setSelectedPackage] = useState<string | undefined>(
-    selectedPackageId || packages[0]?.id
-  )
+  const router = useRouter()
 
-  const handlePackageSelect = (pkg: ServicePackage) => {
-    setSelectedPackage(pkg.id)
-    onPackageSelect?.(pkg)
-  }
+  // Determine the price to display
+  const displayPrice = selectedPackage
+    ? selectedPackage.price
+    : service.packages && service.packages.length > 0
+      ? Math.min(...service.packages.map((pkg) => pkg.price))
+      : service.price
+
+  // Determine the price unit
+  const priceUnit = selectedPackage
+    ? selectedPackage.priceUnit
+    : service.packages && service.packages.length > 0
+      ? service.packages[0].priceUnit
+      : service.priceUnit
+
+  // Format price
+  const formattedPrice = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(displayPrice)
+
+  // Format price unit text
+  const priceUnitText = priceUnit === 'group' ? 'group' : priceUnit === 'guest' ? 'guest' : priceUnit
+
+  // Determine if we should show "From" prefix
+  const showFromPrefix = !selectedPackage && service.packages && service.packages.length > 0
 
   const handleReserve = () => {
-    const pkg = packages.find((p) => p.id === selectedPackage)
-    onReserve?.(pkg)
+    if (onReserve) {
+      onReserve(service.id, selectedPackage?.id)
+    } else {
+      const params = new URLSearchParams()
+      params.set('serviceId', service.id)
+      if (selectedPackage) {
+        params.set('packageId', selectedPackage.id)
+      }
+      router.push(`/book?${params.toString()}`)
+    }
   }
-
-  const isAvailable = service.availability !== 'unavailable'
-  const cancellationPolicy = service.cancellationPolicy
-  const selectedPkg = packages.find((p) => p.id === selectedPackage)
 
   return (
     <Card
       className={cn(
-        'border border-border rounded-[12px] shadow-sm bg-card',
-        'lg:sticky lg:top-[80px] lg:self-start',
+        'bg-muted/50 rounded-lg border border-border',
+        sticky && 'lg:sticky lg:bottom-0',
         className
       )}
     >
-      <CardContent className="p-6">
-        {/* Cancellation Policy Banner */}
-        {cancellationPolicy && (
-          <div className="mb-4 p-3 bg-muted/50 rounded-lg border border-border">
-            <p className="text-sm text-foreground">
-              {cancellationPolicy.type === 'free' && 'Free cancellation'}
-              {cancellationPolicy.type === 'moderate' && 'Moderate cancellation'}
-              {cancellationPolicy.type === 'strict' && 'Strict cancellation'}
-              {cancellationPolicy.daysBefore && (
-                <> · Up to {cancellationPolicy.daysBefore} day{cancellationPolicy.daysBefore !== 1 ? 's' : ''} before start time</>
-              )}
-            </p>
+      <CardContent className={cn('p-5', contentClassName)}>
+        {/* Price and Button Section - Flex layout with button in top right */}
+        <div className="flex items-start justify-between gap-4">
+          {/* Price */}
+          <div className="flex-1">
+            <span
+              className="text-[#222222] text-sm leading-[18px] font-semibold"
+              aria-label={`${showFromPrefix ? 'From ' : ''}${formattedPrice}, per ${priceUnitText}`}
+            >
+              {showFromPrefix && <span className="font-normal">From&nbsp;</span>}
+              <span>{formattedPrice}</span>
+              &nbsp;
+              <span className="font-normal">/ {priceUnitText}</span>
+            </span>
           </div>
-        )}
 
-        {/* Availability Status */}
-        {!isAvailable && (
-          <div className="mb-4">
-            <p className="text-sm font-semibold text-destructive">
-              No availability
-            </p>
+          {/* Reserve Button - Top Right */}
+          <div className="flex-shrink-0">
+            <Button
+              type="button"
+              onClick={handleReserve}
+              className="w-[94px] h-10 rounded-lg text-sm font-semibold"
+            >
+              {reserveButtonText}
+            </Button>
           </div>
-        )}
-
-        {/* Date Picker Button */}
-        {showDatePicker && onShowDates && (
-          <Button
-            variant="outline"
-            className="w-full mb-4 h-12 rounded-lg border-2"
-            onClick={onShowDates}
-            disabled={!isAvailable}
-          >
-            <Calendar className="mr-2 h-4 w-4" />
-            Show dates
-          </Button>
-        )}
-
-        {/* Service Packages */}
-        {packages.length > 0 && (
-          <div className="mb-6">
-            <ServicePackageSelector
-              packages={packages}
-              selectedPackageId={selectedPackage}
-              onPackageSelect={handlePackageSelect}
-            />
-          </div>
-        )}
-
-        {/* Reserve Button */}
-        <Button
-          className="w-full h-12 rounded-lg font-semibold text-base"
-          disabled={!isAvailable || !selectedPackage}
-          onClick={handleReserve}
-        >
-          {isAvailable ? 'Reserve' : 'Not Available'}
-        </Button>
-
-        {/* Customization Note */}
-        {packages.length > 0 && (
-          <p className="mt-4 text-xs text-center text-muted-foreground">
-            You can message {service.host?.name || 'the host'} to customize or make changes.
-          </p>
-        )}
-
-        {/* Price Summary (if package selected) */}
-        {selectedPkg && (
-          <div className="mt-4 pt-4 border-t border-border">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Total</span>
-              <span className="font-semibold text-foreground">
-                ${selectedPkg.price} / {selectedPkg.priceUnit}
-              </span>
-            </div>
-          </div>
-        )}
+        </div>
       </CardContent>
     </Card>
   )

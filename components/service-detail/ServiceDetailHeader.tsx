@@ -124,11 +124,7 @@ export function ServiceDetailHeader({
       {/* Rating and Service Type */}
       <div className="flex flex-wrap items-center gap-2">
         {service.rating && (
-          <button
-            type="button"
-            className="flex items-center gap-1 hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded"
-            aria-label={`Rated ${service.rating} out of 5 stars`}
-          >
+          <div className="flex items-center gap-1">
             <StarRating rating={service.rating} starSize={16} />
             {service.reviewCount && (
               <>
@@ -139,14 +135,14 @@ export function ServiceDetailHeader({
                     e.stopPropagation()
                     onReviewsClick?.()
                   }}
-                  className="text-sm text-muted-foreground hover:text-foreground underline cursor-pointer transition-colors"
+                  className="text-sm text-muted-foreground hover:text-foreground underline cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded"
                   aria-label={`View ${service.reviewCount} reviews`}
                 >
                   {service.reviewCount} review{service.reviewCount !== 1 ? 's' : ''}
                 </button>
               </>
             )}
-          </button>
+          </div>
         )}
         {service.serviceType && (
           <>

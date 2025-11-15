@@ -36,6 +36,11 @@ export interface PackageModalProps {
    */
   onPackageSelect?: (pkg: ServicePackage) => void
   /**
+   * Callback when user clicks on a package to view it (without selecting)
+   * If not provided, clicking on "Other options" will call onPackageSelect
+   */
+  onPackageView?: (pkg: ServicePackage) => void
+  /**
    * Service provider/host information
    */
   host?: Host
@@ -55,6 +60,7 @@ export function PackageModal({
   open,
   onOpenChange,
   onPackageSelect,
+  onPackageView,
   host,
   serviceTitle,
 }: PackageModalProps) {
@@ -223,6 +229,19 @@ export function PackageModal({
                   </p>
                 )}
 
+                {/* Select Package Button */}
+                <div className="mb-6 sm:mb-8">
+                  <Button
+                    className="w-full h-12 rounded-lg font-semibold text-base"
+                    onClick={() => {
+                      onPackageSelect?.(selectedPackage)
+                      onOpenChange(false)
+                    }}
+                  >
+                    Select this package
+                  </Button>
+                </div>
+
                 {/* Other Packages List */}
                 {packages.length > 1 && (
                   <div className="space-y-4 sm:space-y-6">
@@ -243,7 +262,11 @@ export function PackageModal({
                               key={pkg.id}
                               className="flex gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors cursor-pointer"
                               onClick={() => {
-                                onPackageSelect?.(pkg)
+                                if (onPackageView) {
+                                  onPackageView(pkg)
+                                } else {
+                                  onPackageSelect?.(pkg)
+                                }
                               }}
                             >
                               {pkgImageUrl && (

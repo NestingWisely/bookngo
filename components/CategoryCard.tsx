@@ -39,13 +39,24 @@ export function CategoryCard({
     >
       {/* Category Image */}
       <div className="relative w-full h-full">
-        <Image
-          src={category.image?.url || category.image_url || ''}
-          alt={category.name}
-          fill
-          className="object-cover"
-          sizes={`${defaultWidth}px`}
-        />
+        {(() => {
+          const imageUrl = category.image?.url || category.image_url
+          return imageUrl ? (
+            <Image
+              src={imageUrl}
+              alt={category.name}
+              fill
+              className="object-cover"
+              sizes={`${defaultWidth}px`}
+            />
+          ) : (
+            <div className="w-full h-full bg-muted flex items-center justify-center">
+              <span className="text-muted-foreground text-xs font-medium">
+                {category.name}
+              </span>
+            </div>
+          )
+        })()}
       </div>
 
       {/* Category Info Overlay */}
