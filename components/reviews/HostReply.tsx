@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import { ReviewerInfo } from '@/components/ReviewerInfo'
 import { cn } from '@/lib/utils'
 import { Loader2, MessageSquare } from 'lucide-react'
 
@@ -211,72 +210,15 @@ export function HostReply({
           </div>
           {/* Provider Info */}
           {providerName && (
-            <div className="flex items-center gap-2 pl-6">
-              {providerProfileLink ? (
-                <Link
-                  href={providerProfileLink}
-                  className="flex items-center gap-2 hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg"
-                  aria-label={`View ${providerName} profile`}
-                >
-                  {providerAvatarUrl ? (
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src={providerAvatarUrl} alt={providerName} />
-                      <AvatarFallback className="text-xs">
-                        {providerName
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .toUpperCase()
-                          .slice(0, 2)}
-                      </AvatarFallback>
-                    </Avatar>
-                  ) : (
-                    <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center">
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        {providerName
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .toUpperCase()
-                          .slice(0, 2)}
-                      </span>
-                    </div>
-                  )}
-                  <span className="text-sm font-medium text-foreground hover:underline">
-                    {providerName}
-                  </span>
-                </Link>
-              ) : (
-                <div className="flex items-center gap-2">
-                  {providerAvatarUrl ? (
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src={providerAvatarUrl} alt={providerName} />
-                      <AvatarFallback className="text-xs">
-                        {providerName
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .toUpperCase()
-                          .slice(0, 2)}
-                      </AvatarFallback>
-                    </Avatar>
-                  ) : (
-                    <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center">
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        {providerName
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .toUpperCase()
-                          .slice(0, 2)}
-                      </span>
-                    </div>
-                  )}
-                  <span className="text-sm font-medium text-foreground">
-                    {providerName}
-                  </span>
-                </div>
-              )}
+            <div className="pl-6">
+              <ReviewerInfo
+                name={providerName}
+                avatarUrl={providerAvatarUrl || null}
+                location={null}
+                profileLink={providerProfileLink}
+                avatarSize="md"
+                clickable={!!providerProfileLink}
+              />
             </div>
           )}
           <div className="pl-6">
