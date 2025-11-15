@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { type ServicePackage, type Host } from '@/types'
+import { type ServicePackage as ServicePackageType, type Host } from '@/types'
 import { cn } from '@/lib/utils'
 import { ServicePackage } from '@/components/ServicePackage'
 import { PackageModal } from './PackageModal'
@@ -11,7 +11,7 @@ export interface ServicePackageSelectorProps {
   /**
    * Available service packages
    */
-  packages: ServicePackage[]
+  packages: ServicePackageType[]
   /**
    * Currently selected package ID
    */
@@ -19,7 +19,7 @@ export interface ServicePackageSelectorProps {
   /**
    * Callback when package is selected
    */
-  onPackageSelect?: (pkg: ServicePackage) => void
+  onPackageSelect?: (pkg: ServicePackageType) => void
   /**
    * Service provider/host information
    */
@@ -57,19 +57,19 @@ export function ServicePackageSelector({
   className,
 }: ServicePackageSelectorProps) {
   const [modalOpen, setModalOpen] = useState(false)
-  const [viewingPackage, setViewingPackage] = useState<ServicePackage | null>(null)
+  const [viewingPackage, setViewingPackage] = useState<ServicePackageType | null>(null)
   const { selectedPackage, setSelectedPackage } = useSelectedPackage()
 
   if (packages.length === 0) {
     return null
   }
 
-  const handlePackageClick = (pkg: ServicePackage) => {
+  const handlePackageClick = (pkg: ServicePackageType) => {
     setViewingPackage(pkg)
     setModalOpen(true)
   }
 
-  const handleModalPackageSelect = (pkg: ServicePackage) => {
+  const handleModalPackageSelect = (pkg: ServicePackageType) => {
     setSelectedPackage(pkg)
     setViewingPackage(pkg)
     onPackageSelect?.(pkg)
