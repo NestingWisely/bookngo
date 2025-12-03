@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Share2, Heart } from 'lucide-react'
-import { type Service, type Host } from '@/types'
+import { type Service, type User } from '@/types'
 import { Button } from '@/components/ui/button'
 import { UserInfoCard } from '@/components/UserInfoCard'
 import { cn } from '@/lib/utils'
@@ -11,7 +11,7 @@ import { Star } from 'lucide-react'
 
 interface ServiceHeaderProps {
   service: Service
-  host?: Host
+  host?: User
   onShare?: () => void
   onSave?: () => void
   className?: string
@@ -31,7 +31,7 @@ export function ServiceHeader({
         <div className="flex items-center gap-3">
           {host && (
             <UserInfoCard
-              host={host}
+              user={host}
               avatarSize="md"
               showRole={false}
               clickable={true}
