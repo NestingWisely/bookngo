@@ -251,9 +251,9 @@ export function ImageUploader({
           open={isCropDialogOpen}
           onOpenChange={setIsCropDialogOpen}
           imageSrc={previewImage}
-          aspectRatio={variant === 'avatar' ? 1 : variant === 'cover' ? 473 / 159 : aspectRatio}
+          aspectRatio={variant === 'cover' ? 473 / 159 : aspectRatio}
           onCrop={handleCrop}
-          title={title || (variant === 'avatar' ? 'Crop Avatar' : variant === 'cover' ? 'Crop Cover Image' : 'Crop Image')}
+          title={title || (variant === 'cover' ? 'Crop Cover Image' : 'Crop Image')}
           description={description || 'Adjust the image to select the area you want to use'}
         />
       )}

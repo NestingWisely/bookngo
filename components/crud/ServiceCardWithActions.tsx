@@ -1,19 +1,10 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { ServiceCard } from '@/components/ServiceCard'
 import { type Service, type CardConfig } from '@/types'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Eye, Pencil, Trash2, MoreHorizontal } from 'lucide-react'
+import { ActionsMenuButton } from '@/components/ui/actions-menu-button'
+import { Eye, Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface ServiceCardWithActionsProps {
@@ -111,92 +102,49 @@ export function ServiceCardWithActions({
   onServiceClick,
   className,
 }: ServiceCardWithActionsProps) {
-  const handleView = React.useCallback(() => {
-    if (onView) {
-      onView(service)
-    }
-  }, [onView, service])
+  const actions = React.useMemo(() => {
+    const actionItems = []
 
-  const handleEdit = React.useCallback(() => {
-    if (onEdit) {
-      onEdit(service)
+    if (viewHref || onView) {
+      actionItems.push({
+        id: 'view',
+        label: 'View',
+        icon: <Eye className="h-4 w-4" />,
+        href: viewHref,
+        onClick: onView ? () => onView(service) : undefined,
+      })
     }
-  }, [onEdit, service])
 
-  const handleDelete = React.useCallback(() => {
+    if (editHref || onEdit) {
+      actionItems.push({
+        id: 'edit',
+        label: 'Edit',
+        icon: <Pencil className="h-4 w-4" />,
+        href: editHref,
+        onClick: onEdit ? () => onEdit(service) : undefined,
+      })
+    }
+
     if (onDelete) {
-      onDelete(service)
+      actionItems.push({
+        id: 'delete',
+        label: 'Delete',
+        icon: <Trash2 className="h-4 w-4" />,
+        onClick: () => onDelete(service),
+        destructive: true,
+        showSeparator: true,
+      })
     }
-  }, [onDelete, service])
+
+    return actionItems
+  }, [viewHref, onView, editHref, onEdit, onDelete, service])
 
   const actionsButton = showActions ? (
-    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="secondary"
-            size="icon"
-            className="h-8 w-8 bg-background/90 hover:bg-background shadow-sm border border-border"
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-            }}
-          >
-            <span className="sr-only">Open menu</span>
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          {(viewHref || onView) && (
-            <DropdownMenuItem asChild={!!viewHref} onClick={!viewHref ? handleView : undefined}>
-              {viewHref ? (
-                <Link href={viewHref} className="flex items-center">
-                  <Eye className="mr-2 h-4 w-4" />
-                  View
-                </Link>
-              ) : (
-                <>
-                  <Eye className="mr-2 h-4 w-4" />
-                  View
-                </>
-              )}
-            </DropdownMenuItem>
-          )}
-          {(editHref || onEdit) && (
-            <DropdownMenuItem asChild={!!editHref} onClick={!editHref ? handleEdit : undefined}>
-              {editHref ? (
-                <Link href={editHref} className="flex items-center">
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Edit
-                </Link>
-              ) : (
-                <>
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Edit
-                </>
-              )}
-            </DropdownMenuItem>
-          )}
-          {onDelete && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  handleDelete()
-                }}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <ActionsMenuButton
+      actions={actions}
+      showOnHover={true}
+      stopPropagation={true}
+    />
   ) : null
 
   return (

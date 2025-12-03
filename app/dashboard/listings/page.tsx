@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ServiceCardWithActions, SearchBar } from '@/components/crud'
+import { ServiceCardWithActions, SearchBar, DeleteConfirmDialog } from '@/components/crud'
 import { type Service } from '@/types'
 import { toast } from 'sonner'
 import { Plus, Loader2 } from 'lucide-react'
@@ -15,7 +15,7 @@ import { useAuth, useRequireAuth } from '@/lib/auth'
 
 const PAGE_SIZE = 24
 
-export default function MyListingsPage() {
+function MyListingsPageContent() {
   useRequireAuth()
   const { user } = useAuth()
   const router = useRouter()
@@ -27,6 +27,8 @@ export default function MyListingsPage() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [total, setTotal] = useState(0)
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '')
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [selectedListing, setSelectedListing] = useState<Service | null>(null)
   const observerTarget = useRef<HTMLDivElement>(null)
   const isLoadingRef = useRef(false)
 
@@ -177,21 +179,26 @@ export default function MyListingsPage() {
     }
   }, [hasMore, isLoading, isLoadingMore, currentPage, fetchListings])
 
-  const handleDelete = async (listing: Service) => {
-    if (!confirm(`Are you sure you want to delete "${listing.title}"?`)) {
-      return
-    }
+  const handleDelete = (listing: Service) => {
+    setSelectedListing(listing)
+    setIsDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = async () => {
+    if (!selectedListing) return
 
     try {
-      const response = await fetch(`/api/services/${listing.id}`, {
+      const response = await fetch(`/api/services/${selectedListing.id}`, {
         method: 'DELETE',
       })
 
       if (response.ok) {
         toast.success('Listing deleted successfully')
         // Remove deleted listing from state
-        setListings((prev) => prev.filter((l) => l.id !== listing.id))
+        setListings((prev) => prev.filter((l) => l.id !== selectedListing.id))
         setTotal((prev) => Math.max(0, prev - 1))
+        setIsDeleteDialogOpen(false)
+        setSelectedListing(null)
       } else {
         const data = await response.json()
         toast.error(data.error || 'Failed to delete listing')
@@ -329,8 +336,44 @@ export default function MyListingsPage() {
         </div>
       </div>
 
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={confirmDelete}
+        itemName={selectedListing?.title}
+        variant="single"
+      />
+
       <Footer showBrand={true} />
     </main>
+  )
+}
+
+export default function MyListingsPage() {
+  return (
+    <Suspense fallback={
+      <main className="min-h-screen flex flex-col bg-background">
+        <Header
+          navigationItems={[
+            { label: 'Homes', href: '/', active: false },
+            { label: 'Experiences', href: '/experiences', badge: 'NEW', active: false },
+            { label: 'Services', href: '/services', badge: 'NEW', active: false },
+          ]}
+          showThemeToggle={true}
+          showUserMenu={true}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <Skeleton className="h-8 w-64 mx-auto mb-4" />
+            <Skeleton className="h-4 w-48 mx-auto" />
+          </div>
+        </div>
+        <Footer showBrand={true} />
+      </main>
+    }>
+      <MyListingsPageContent />
+    </Suspense>
   )
 }
 

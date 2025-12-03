@@ -67,7 +67,7 @@ export interface User {
   last_name: string
   email: string
   avatar_url?: string
-  role?: 'admin' | 'user' | 'host'
+  role?: 'admin' | 'user' | 'host' | 'super-admin' | 'moderator' | 'service-provider'
   created_at?: string
   updated_at?: string
 }
@@ -262,6 +262,11 @@ export interface CategoryCarouselProps {
   location?: string
   renderCategory?: (category: Category) => React.ReactNode
   onCategoryClick?: (category: Category) => void
+  /**
+   * Function to generate href for category cards
+   * If not provided, defaults to `/services?category=${category.slug}`
+   */
+  getCategoryHref?: (category: Category) => string
   cardConfig?: CardConfig
   carouselConfig?: CarouselOptions
   showHeader?: boolean
@@ -278,6 +283,16 @@ export interface ServiceCarouselProps {
   renderService?: (service: Service) => React.ReactNode
   onServiceClick?: (service: Service) => void
   onWishlistClick?: (service: Service) => void
+  /**
+   * Function to generate href for service cards
+   * If not provided, defaults to `/services/${service.id}`
+   */
+  getServiceHref?: (service: Service) => string
+  /**
+   * Function to generate href for "view all" link
+   * If not provided, defaults to `/services?category=${title.toLowerCase()}`
+   */
+  getViewAllHref?: () => string
   cardConfig?: CardConfig
   carouselConfig?: CarouselOptions
   showWishlist?: boolean

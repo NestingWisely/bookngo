@@ -7,7 +7,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { customerSchema } from '@/lib/validations/schemas'
-import { createCustomer, getCustomers } from '@/lib/supabase/crud'
+import { createCustomer } from '@/lib/supabase/crud'
+import { getCustomers } from '@/lib/supabase/user-helpers'
 
 /**
  * GET /api/customers

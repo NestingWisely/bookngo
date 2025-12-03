@@ -16,6 +16,7 @@ import { UserForm } from '@/components/crud'
 import { ImageUploader } from '@/components/image/ImageUploader'
 import { type User, type Profile } from '@/types'
 import { toast } from 'sonner'
+// Note: getUserRoleDisplayName uses admin client, so we'll use an API route instead
 import {
   User as UserIcon,
   Settings,
@@ -66,6 +67,7 @@ export default function ProfilePage() {
   const [isEditingBio, setIsEditingBio] = useState(false)
   const [bioText, setBioText] = useState('')
   const [isSavingBio, setIsSavingBio] = useState(false)
+  const [userRoleDisplay, setUserRoleDisplay] = useState<string | null>(null)
 
   // Fetch user and profile data
   useEffect(() => {
@@ -133,6 +135,19 @@ export default function ProfilePage() {
             }
           } catch (profileError) {
             console.warn('Error fetching profile:', profileError)
+          }
+        }
+
+        // Fetch user role from RBAC via API
+        if (authUser) {
+          try {
+            const roleResponse = await fetch(`/api/rbac/user-role-display`)
+            if (roleResponse.ok) {
+              const roleData = await roleResponse.json()
+              setUserRoleDisplay(roleData.roleDisplay)
+            }
+          } catch (roleError) {
+            console.warn('Error fetching user role:', roleError)
           }
         }
 
@@ -410,9 +425,9 @@ export default function ProfilePage() {
                       {profile.location}
                     </div>
                   )}
-                  {user.role && (
+                  {userRoleDisplay && (
                     <Badge variant="secondary" className="mt-2">
-                      {user.role === 'host' ? 'Service Provider' : user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                      {userRoleDisplay}
                     </Badge>
                   )}
                 </div>

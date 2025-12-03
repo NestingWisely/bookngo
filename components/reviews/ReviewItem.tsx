@@ -86,7 +86,7 @@ export function ReviewItem({
           location={review.authorLocation || null}
           profileLink={
             review.user_id
-              ? `/users/profile/${review.user_id}`
+              ? `/users/${review.user_id}`
               : undefined
           }
           avatarSize="md"

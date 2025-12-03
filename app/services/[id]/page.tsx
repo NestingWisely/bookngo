@@ -117,7 +117,7 @@ export default async function ServiceDetailsPage({
               </div>
 
               {/* Booking Card - Floating and sticky at bottom */}
-              <div className="mt-auto pt-6 flex-shrink-0">
+              <div className="mt-auto pt-6 flex-shrink-0 lg:sticky lg:bottom-0">
                 <ServiceBookingCardClient
                   service={service}
                   user={service.user}

@@ -17,6 +17,7 @@ export function CategoryCarousel({
   location,
   renderCategory,
   onCategoryClick,
+  getCategoryHref,
   cardConfig,
   carouselConfig,
   showHeader = true,
@@ -38,9 +39,17 @@ export function CategoryCarousel({
     }
   }
 
+  const getHref = (category: Category) => {
+    if (getCategoryHref) {
+      return getCategoryHref(category)
+    }
+    // Default fallback for backward compatibility
+    return `/services?category=${category.slug}`
+  }
+
   return (
-    <section className={cn('py-8 lg:py-12 bg-background', className)}>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+    <section className={cn('py-8 lg:py-12 bg-background overflow-x-hidden', className)}>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         {showHeader && (
           <div className={cn('flex items-center justify-between mb-6', headerClassName)}>
@@ -56,26 +65,28 @@ export function CategoryCarousel({
         )}
 
         {/* Category Carousel */}
-        <Carousel opts={defaultCarouselOptions} className="w-full relative">
-          <CarouselContent className="-ml-2 md:-ml-4 scrollbar-hide">
-            {categories.map((category) => (
-              <CarouselItem key={category.id} className="pl-2 md:pl-4 basis-auto">
-                {renderCategory ? (
-                  renderCategory(category)
-                ) : (
-                  <CategoryCard
-                    category={category}
-                    cardConfig={cardConfig}
-                    onCategoryClick={handleCategoryClick}
-                    href={`/services?category=${category.slug}`}
-                  />
-                )}
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-          <CarouselPrevious className="left-0 lg:-left-12 bg-background border border-border hover:bg-accent shadow-lg h-8 w-8" />
-          <CarouselNext className="right-0 lg:-right-12 bg-background border border-border hover:bg-accent shadow-lg h-8 w-8" />
-        </Carousel>
+        <div className="relative">
+          <Carousel opts={defaultCarouselOptions} className="w-full">
+            <CarouselContent className="-ml-2 md:-ml-4 scrollbar-hide">
+              {categories.map((category) => (
+                <CarouselItem key={category.id} className="pl-2 md:pl-4 basis-auto">
+                  {renderCategory ? (
+                    renderCategory(category)
+                  ) : (
+                    <CategoryCard
+                      category={category}
+                      cardConfig={cardConfig}
+                      onCategoryClick={handleCategoryClick}
+                      href={getHref(category)}
+                    />
+                  )}
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="left-0 lg:left-0 bg-background border border-border hover:bg-accent shadow-lg h-8 w-8 z-10" />
+            <CarouselNext className="right-0 lg:right-0 bg-background border border-border hover:bg-accent shadow-lg h-8 w-8 z-10" />
+          </Carousel>
+        </div>
       </div>
     </section>
   )

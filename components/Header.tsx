@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { Search } from 'lucide-react'
 import { type HeaderProps } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,18 @@ const defaultBrand = {
   href: '/',
   logoColor: 'hsl(var(--brand-primary))',
   textColor: 'hsl(var(--brand-primary))',
+  logo: (
+    <Image
+      src="/bookngo-logo.png"
+      alt="bookNgo"
+      width={120}
+      height={40}
+      className="h-4 w-auto"
+      priority
+      quality={100}
+      unoptimized={false}
+    />
+  ),
 }
 
 export function Header({
@@ -64,14 +77,8 @@ export function Header({
     >
       <div className="mx-auto flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 max-w-[1760px]">
         {/* Logo */}
-        <Link href={brand.href} className="flex items-center space-x-2">
+        <Link href={brand.href} className="flex items-center">
           {logoContent}
-          <span
-            className="text-xl font-semibold hidden sm:inline-block"
-            style={{ color: brand.textColor }}
-          >
-            {brand.name}
-          </span>
         </Link>
 
         {/* Search Bar with Tabs - Desktop */}

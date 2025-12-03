@@ -199,8 +199,11 @@ export async function getUserWithRoles(userId: string): Promise<{
       .eq('user_id', userId)
       .single()
     
-    if (profile?.avatar_image?.url) {
-      avatar_url = profile.avatar_image.url
+    const avatarImage = Array.isArray(profile?.avatar_image) 
+      ? profile.avatar_image[0] 
+      : profile?.avatar_image
+    if (avatarImage?.url) {
+      avatar_url = avatarImage.url
     } else if (profile?.avatar_image_id) {
       const { data: avatarImage } = await supabase
         .from('images')

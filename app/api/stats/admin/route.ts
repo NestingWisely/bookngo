@@ -4,36 +4,22 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { requirePermission } from '@/lib/rbac/permissions'
+import { PERMISSIONS } from '@/types/rbac-constants'
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createClient()
-    const adminSupabase = createAdminClient()
-    
-    // Check authentication
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
+    // Check permission using enterprise RBAC system
+    const auth = await requirePermission(PERMISSIONS.ADMIN_STATS)
+    if (!auth) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    // Check admin role
-    const { data: profile } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'Forbidden' },
+        { error: 'Forbidden - Admin stats access required' },
         { status: 403 }
       )
     }
+
+    const adminSupabase = createAdminClient()
 
     // Get total users count
     const { count: usersCount, error: usersError } = await adminSupabase

@@ -139,6 +139,7 @@ export function ServicesClient({
               <ServiceCard
                 key={service.id}
                 service={service}
+                href={`/services/${service.id}`}
                 showWishlist={true}
                 showRating={true}
               />

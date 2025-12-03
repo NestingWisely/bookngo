@@ -19,7 +19,6 @@ import {
 import { Loader2 } from 'lucide-react'
 import { type User, type Profile } from '@/types'
 import { cn } from '@/lib/utils'
-import { ImageUploader } from '@/components/image/ImageUploader'
 
 const userFormSchema = z.object({
   id: z.string().uuid('ID must be a valid UUID').optional(),
@@ -93,52 +92,6 @@ export function UserForm({
         onSubmit={form.handleSubmit(handleSubmit)}
         className={cn('space-y-6', className)}
       >
-        {/* Avatar Upload */}
-        {profile && (
-          <div className="space-y-2">
-            <Label>Avatar</Label>
-            <ImageUploader
-              currentImageUrl={profile?.avatar_image?.url}
-              onImageChange={async (imageId, imageUrl) => {
-                if (!profile) return
-                try {
-                  const response = await fetch(`/api/profiles/${profile.id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ avatar_image_id: imageId || null }),
-                  })
-
-                  if (response.ok) {
-                    const updatedProfile = await response.json()
-                    // Ensure we have the avatar_image relation
-                    if (updatedProfile && !updatedProfile.avatar_image && imageId) {
-                      // If the response doesn't include the relation, refetch the profile
-                      const refetchResponse = await fetch(`/api/profiles/${profile.id}`)
-                      if (refetchResponse.ok) {
-                        const refetchedProfile = await refetchResponse.json()
-                        onProfileUpdate?.(refetchedProfile)
-                      } else {
-                        onProfileUpdate?.(updatedProfile)
-                      }
-                    } else {
-                      onProfileUpdate?.(updatedProfile)
-                    }
-                  } else {
-                    throw new Error('Failed to update avatar')
-                  }
-                } catch (error) {
-                  console.error('Error updating avatar:', error)
-                  throw error
-                }
-              }}
-              variant="avatar"
-              folder="avatars"
-              title="Crop Avatar"
-              description="Select the area to use for your avatar. The image will be cropped to a square (1:1 aspect ratio)."
-            />
-          </div>
-        )}
-
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
             control={form.control}

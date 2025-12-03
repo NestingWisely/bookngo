@@ -310,11 +310,10 @@ export function ReviewsModal({
                 onHostReply={onHostReply}
                 showAll={true}
                 maxTextLength={200}
-                providerName={service?.host?.name}
-                providerAvatarUrl={service?.host?.avatar || service?.host?.avatar_image?.url}
+                providerName={service?.user ? `${service.user.first_name} ${service.user.last_name}`.trim() : undefined}
+                providerAvatarUrl={service?.user?.avatar_url}
                 providerProfileLink={
-                  service?.host?.profileLink || 
-                  (service?.host?.id ? `/users/profile/${service.host.id}` : undefined)
+                  service?.user?.id ? `/users/${service.user.id}` : undefined
                 }
               />
 

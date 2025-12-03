@@ -276,7 +276,7 @@ export async function createService(
       review_count: service.reviewCount || 0,
       location: service.location,
       category_id: service.category_id,
-      host_id: service.host_id,
+      user_id: service.user_id,
       service_type: service.serviceType,
       service_location: service.serviceLocation,
       availability: service.availability,
@@ -409,7 +409,7 @@ export async function updateService(
     if (updates.location !== undefined) updateData.location = updates.location
     if (updates.category_id !== undefined)
       updateData.category_id = updates.category_id
-    if (updates.host_id !== undefined) updateData.host_id = updates.host_id
+    if (updates.user_id !== undefined) updateData.user_id = updates.user_id
     if (updates.serviceType !== undefined)
       updateData.service_type = updates.serviceType
     if (updates.serviceLocation !== undefined)
@@ -790,7 +790,7 @@ export async function createQualification(
     const { data, error } = await supabase
       .from('qualifications')
       .insert({
-        host_id: qualification.host_id,
+        user_id: qualification.user_id,
         title: qualification.title,
         description: qualification.description,
         icon: qualification.icon,
@@ -806,7 +806,7 @@ export async function createQualification(
 
     return {
       id: data.id,
-      host_id: data.host_id,
+      user_id: data.user_id,
       title: data.title,
       description: data.description,
       icon: data.icon,
@@ -831,7 +831,7 @@ export async function updateQualification(
     const supabase = await createClient()
 
     const updateData: any = {}
-    if (updates.host_id !== undefined) updateData.host_id = updates.host_id
+    if (updates.user_id !== undefined) updateData.user_id = updates.user_id
     if (updates.title !== undefined) updateData.title = updates.title
     if (updates.description !== undefined)
       updateData.description = updates.description
@@ -852,7 +852,7 @@ export async function updateQualification(
 
     return {
       id: data.id,
-      host_id: data.host_id,
+      user_id: data.user_id,
       title: data.title,
       description: data.description,
       icon: data.icon,
@@ -922,7 +922,6 @@ export async function createReview(
         date: review.date,
         text: review.text,
         user_id: review.user_id,
-        customer_id: review.customer_id, // Deprecated - keep for backward compatibility
       })
       .select(`
         *,
@@ -970,7 +969,6 @@ export async function createReview(
             updated_at: data.user.updated_at,
           }
         : undefined,
-      customer_id: data.customer_id, // Deprecated
       host_reply: data.host_reply,
       host_reply_date: data.host_reply_date,
       created_at: data.created_at,
@@ -1002,7 +1000,6 @@ export async function updateReview(
     if (updates.date !== undefined) updateData.date = updates.date
     if (updates.text !== undefined) updateData.text = updates.text
     if (updates.user_id !== undefined) updateData.user_id = updates.user_id
-    if (updates.customer_id !== undefined) updateData.customer_id = updates.customer_id // Deprecated
     if (updates.host_reply !== undefined) {
       updateData.host_reply = updates.host_reply
       updateData.host_reply_date = new Date().toISOString()
@@ -1070,7 +1067,6 @@ export async function updateReview(
             updated_at: data.user.updated_at,
           }
         : undefined,
-      customer_id: data.customer_id, // Deprecated
       host_reply: data.host_reply,
       host_reply_date: data.host_reply_date,
       created_at: data.created_at,
@@ -1409,29 +1405,43 @@ export async function getUser(id: string): Promise<User | null> {
         .from('profiles')
         .select(`
           avatar_image_id,
-          avatar_image:images(url)
+          avatar_image:images!profiles_avatar_image_id_fkey(url)
         `)
         .eq('user_id', id)
         .single()
       
       // PGRST116 means "not found" (0 rows) - this is expected if profile doesn't exist
       if (!profileError || profileError.code === 'PGRST116') {
-        if (profile?.avatar_image?.url) {
-          avatar_url = profile.avatar_image.url
-        } else if (profile?.avatar_image_id) {
-          const { data: avatarImage } = await supabase
+        if (profile?.avatar_image) {
+          // avatar_image is a single object when using explicit foreign key
+          // Handle both object and array cases
+          const avatarImage = Array.isArray(profile.avatar_image) 
+            ? profile.avatar_image[0] 
+            : profile.avatar_image
+          if (avatarImage?.url) {
+            avatar_url = avatarImage.url
+          }
+        }
+        
+        // Fallback: fetch directly if join didn't work or avatar_image is null
+        if (!avatar_url && profile?.avatar_image_id) {
+          const { data: avatarImage, error: imageError } = await supabase
             .from('images')
             .select('url')
             .eq('id', profile.avatar_image_id)
             .single()
-          if (avatarImage) {
+          if (!imageError && avatarImage?.url) {
             avatar_url = avatarImage.url
           }
         }
+      } else if (profileError.code !== 'PGRST116') {
+        // Log non-404 errors for debugging
+        console.error('Error fetching profile for avatar:', profileError)
       }
     } catch (profileError) {
       // Profile query failed, but that's okay - user might not have a profile yet
       // Just continue without avatar_url
+      console.error('Exception fetching profile for avatar:', profileError)
     }
 
     return {
@@ -1478,16 +1488,19 @@ export async function getUserByEmail(email: string): Promise<User | null> {
       .eq('user_id', data.id)
       .single()
     
-    if (profile?.avatar_image?.url) {
-      avatar_url = profile.avatar_image.url
+    const avatarImage = Array.isArray(profile?.avatar_image) 
+      ? profile.avatar_image[0] 
+      : profile?.avatar_image
+    if (avatarImage?.url) {
+      avatar_url = avatarImage.url
     } else if (profile?.avatar_image_id) {
-      const { data: avatarImage } = await supabase
+      const { data: avatarImageData } = await supabase
         .from('images')
         .select('url')
         .eq('id', profile.avatar_image_id)
         .single()
-      if (avatarImage) {
-        avatar_url = avatarImage.url
+      if (avatarImageData) {
+        avatar_url = avatarImageData.url
       }
     }
 
@@ -1520,8 +1533,8 @@ export async function updateUser(
     if (updates.first_name !== undefined) updateData.first_name = updates.first_name
     if (updates.last_name !== undefined) updateData.last_name = updates.last_name
     if (updates.email !== undefined) updateData.email = updates.email
-    if (updates.phone !== undefined) updateData.phone = updates.phone
-    if (updates.location !== undefined) updateData.location = updates.location
+    // Role updates are now handled through RBAC system (user_roles table)
+    // Do not update users.role directly
 
     const { data, error } = await supabase
       .from('users')
@@ -1546,16 +1559,19 @@ export async function updateUser(
       .eq('user_id', id)
       .single()
     
-    if (profile?.avatar_image?.url) {
-      avatar_url = profile.avatar_image.url
+    const avatarImage = Array.isArray(profile?.avatar_image) 
+      ? profile.avatar_image[0] 
+      : profile?.avatar_image
+    if (avatarImage?.url) {
+      avatar_url = avatarImage.url
     } else if (profile?.avatar_image_id) {
-      const { data: avatarImage } = await supabase
+      const { data: avatarImageData } = await supabase
         .from('images')
         .select('url')
         .eq('id', profile.avatar_image_id)
         .single()
-      if (avatarImage) {
-        avatar_url = avatarImage.url
+      if (avatarImageData) {
+        avatar_url = avatarImageData.url
       }
     }
 
@@ -1565,8 +1581,6 @@ export async function updateUser(
       last_name: data.last_name,
       email: data.email,
       avatar_url,
-      phone: data.phone,
-      location: data.location,
       role: data.role,
       created_at: data.created_at,
       updated_at: data.updated_at,
@@ -1758,7 +1772,22 @@ export async function getProfileByUserId(userId: string): Promise<Profile | null
       .eq('user_id', userId)
       .single()
 
-    if (error || !data) {
+    if (error) {
+      // Log error for debugging but don't throw - profile might not exist yet
+      // PGRST116 means "not found" (0 rows) - this is expected if profile doesn't exist
+      if (error.code !== 'PGRST116') {
+        console.error('Error fetching profile by user_id:', {
+          userId,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        })
+      }
+      return null
+    }
+
+    if (!data) {
       return null
     }
 
@@ -1818,7 +1847,8 @@ export async function updateProfile(
     if (updates.avatar_image_id !== undefined) updateData.avatar_image_id = updates.avatar_image_id
     if (updates.cover_image_id !== undefined) updateData.cover_image_id = updates.cover_image_id
     if (updates.bio !== undefined) updateData.bio = updates.bio
-    if (updates.role !== undefined) updateData.role = updates.role
+    // Role updates are now handled through RBAC system (user_roles table)
+    // Do not update users.role directly
     if (updates.profile_link !== undefined) updateData.profile_link = updates.profile_link
 
     // Perform the update without select to avoid join issues
@@ -1917,38 +1947,6 @@ export async function createCustomer(
   }
 }
 
-/**
- * Get all customers
- */
-export async function getCustomers(): Promise<any[]> {
-  try {
-    const supabase = await createClient()
-
-    const { data, error } = await supabase.from('customers').select('*').order('created_at', { ascending: false })
-
-    if (error) {
-      console.error('Error fetching customers:', error)
-      return []
-    }
-
-    return (
-      data?.map((customer) => ({
-        id: customer.id,
-        first_name: customer.first_name,
-        last_name: customer.last_name,
-        email: customer.email,
-        avatar: customer.avatar,
-        location: customer.location,
-        phone: customer.phone,
-        created_at: customer.created_at,
-        updated_at: customer.updated_at,
-      })) || []
-    )
-  } catch (error) {
-    console.error('Error in getCustomers:', error)
-    return []
-  }
-}
 
 /**
  * Get a customer by ID

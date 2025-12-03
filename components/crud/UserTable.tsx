@@ -59,9 +59,8 @@ export function UserTable({
       {
         accessorKey: 'location',
         header: 'Location',
-        cell: ({ row }) => {
-          const location = row.original.location
-          return location || <span className="text-muted-foreground">—</span>
+        cell: () => {
+          return <span className="text-muted-foreground">—</span> // Location is in Profile, not User type
         },
       },
       {

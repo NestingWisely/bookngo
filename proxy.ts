@@ -65,18 +65,16 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Protect admin routes
+  // Protect admin routes using enterprise RBAC
   if (request.nextUrl.pathname.startsWith('/admin')) {
     if (!user) {
       return NextResponse.redirect(new URL('/login', request.url))
     }
-    // Check admin role
-    const { data: profile } = await supabase
-      .from('users')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-    if (profile?.role !== 'admin') {
+    
+    // Check admin permission using enterprise RBAC system
+    const { isAdmin } = await import('@/lib/rbac/permissions')
+    const hasAdminAccess = await isAdmin(user.id)
+    if (!hasAdminAccess) {
       return NextResponse.redirect(new URL('/dashboard', request.url))
     }
   }

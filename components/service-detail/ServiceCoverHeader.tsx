@@ -98,6 +98,7 @@ export function ServiceCoverHeader({
       {showUserInfo && displayUser && (
         <UserInfoCard
           user={displayUser}
+          category={service.category?.name}
           avatarSize={avatarSize}
           showRole={false}
           clickable={clickable}

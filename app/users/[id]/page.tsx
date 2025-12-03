@@ -50,7 +50,17 @@ export default async function UserProfilePage({
 
   // Fetch user data
   const user = await getUser(id)
+  
+  if (!user) {
+    console.error(`[UserProfilePage] User not found: ${id}`)
+  }
+  
+  // Fetch profile for the user
   const profile = user ? await getProfileByUserId(id) : null
+  
+  if (user && !profile) {
+    console.warn(`[UserProfilePage] User ${id} exists but profile not found. This might indicate a database issue.`)
+  }
   
   // Ensure user has avatar_url from profile if available
   if (user && profile?.avatar_image?.url && !user.avatar_url) {

@@ -17,6 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { type UserMenuItem } from '@/types'
 import { useAuth } from '@/lib/auth'
 import { useRouter } from 'next/navigation'
+import { cn } from '@/lib/utils'
 
 interface UserMenuProps {
   items?: UserMenuItem[]
@@ -84,47 +85,50 @@ export function UserMenu({ items, triggerIcon, className }: UserMenuProps) {
 
   const menuItems = user ? defaultLoggedInItems : defaultLoggedOutItems
 
-  // User avatar trigger (when logged in)
-  const userAvatarTrigger = user ? (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="flex items-center space-x-2 rounded-full border border-border px-2 py-2 hover:shadow-md transition-shadow h-10 w-10 p-0"
-    >
-      <Avatar className="h-8 w-8">
-        <AvatarImage src={userProfile?.avatar_url || undefined} alt={getUserDisplayName()} />
-        <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
-          {getUserInitials()}
-        </AvatarFallback>
-      </Avatar>
-    </Button>
-  ) : null
-
-  // Default trigger (when logged out)
-  const defaultTrigger = (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="flex items-center space-x-2 rounded-full border border-border px-3 py-2 hover:shadow-md transition-shadow"
-    >
-      <Menu className="h-4 w-4" />
-      <User className="h-4 w-4" />
-    </Button>
-  )
-
-  // Prevent hydration mismatch by rendering consistent structure
-  // Always render the DropdownMenu structure, but use a placeholder trigger before mount
-  const trigger = mounted && !isLoading 
-    ? (triggerIcon || userAvatarTrigger || defaultTrigger)
-    : defaultTrigger
-
   // Use default logged out items during SSR to ensure consistent rendering
   const displayMenuItems = mounted && !isLoading ? menuItems : defaultLoggedOutItems
+
+  // Always render the same button structure to prevent hydration mismatch
+  // Conditionally render content inside based on auth state
+  const shouldShowAvatar = mounted && !isLoading && user && !triggerIcon
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild className={className}>
-        {trigger}
+        {triggerIcon ? (
+          triggerIcon
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "flex items-center space-x-2 rounded-full border border-border hover:shadow-md transition-shadow",
+              shouldShowAvatar ? "h-10 w-10 p-0" : "px-3 py-2"
+            )}
+            suppressHydrationWarning
+          >
+            {shouldShowAvatar ? (
+              <Avatar className="h-8 w-8">
+                <AvatarImage 
+                  src={userProfile?.avatar_url || undefined} 
+                  alt={getUserDisplayName()}
+                  onError={(e) => {
+                    // Fallback to initials if image fails to load
+                    console.debug('Avatar image failed to load:', userProfile?.avatar_url)
+                  }}
+                />
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
+                  {getUserInitials()}
+                </AvatarFallback>
+              </Avatar>
+            ) : (
+              <>
+                <Menu className="h-4 w-4" />
+                <User className="h-4 w-4" />
+              </>
+            )}
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         {mounted && !isLoading && user && (

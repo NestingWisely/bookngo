@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { type FooterProps } from '@/types'
 import { FooterSection } from '@/components/FooterSection'
 import { cn } from '@/lib/utils'
@@ -10,6 +11,17 @@ const defaultBrand = {
   href: '/',
   logoColor: 'hsl(var(--brand-primary))',
   textColor: 'hsl(var(--foreground))',
+  logo: (
+    <Image
+      src="/bookngo-logo.png"
+      alt="bookNgo"
+      width={120}
+      height={40}
+      className="h-4 w-auto"
+      quality={100}
+      unoptimized={false}
+    />
+  ),
 }
 
 const defaultSections = [
@@ -81,14 +93,8 @@ export function Footer({
 
         <div className="border-t border-border mt-12 pt-8 flex flex-col sm:flex-row justify-between items-center">
           {showBrand && (
-            <div className="flex items-center space-x-2 mb-4 sm:mb-0">
+            <div className="flex items-center mb-4 sm:mb-0">
               {logoContent}
-              <span
-                className="font-semibold text-foreground"
-                style={{ color: brand.textColor }}
-              >
-                {brand.name}
-              </span>
             </div>
           )}
           <div className="flex flex-col sm:flex-row items-center gap-4 text-sm text-muted-foreground">

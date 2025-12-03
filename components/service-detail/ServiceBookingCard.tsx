@@ -112,8 +112,7 @@ export function ServiceBookingCard({
   return (
     <Card
       className={cn(
-        'bg-muted/50 rounded-lg border border-border',
-        sticky && 'lg:sticky lg:bottom-0',
+        'bg-background rounded-lg border border-border shadow-lg',
         className
       )}
     >

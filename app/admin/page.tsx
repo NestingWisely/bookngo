@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import Link from 'next/link'
-import { Users, Package, Settings, BarChart3 } from 'lucide-react'
+import { Users, Package, Settings, BarChart3, Tag } from 'lucide-react'
 import { useRequireAdmin } from '@/lib/auth'
 
 export default function AdminPage() {
@@ -170,15 +170,15 @@ export default function AdminPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>System Settings</CardTitle>
+                <CardTitle>Category Management</CardTitle>
                 <CardDescription>
-                  Configure system-wide settings
+                  Manage service categories and images
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button className="w-full" variant="outline" disabled>
-                  Coming Soon
-                </Button>
+                <Link href="/admin/categories">
+                  <Button className="w-full">Manage Categories</Button>
+                </Link>
               </CardContent>
             </Card>
           </div>

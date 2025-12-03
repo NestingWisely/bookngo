@@ -22,8 +22,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check admin role (TODO: implement role check)
-    // For now, allow any authenticated user
+    // Check admin permission using enterprise RBAC
+    const { requireAdmin } = await import('@/lib/rbac/permissions')
+    const adminAuth = await requireAdmin()
+    if (!adminAuth) {
+      return NextResponse.json(
+        { error: 'Forbidden - Admin access required' },
+        { status: 403 }
+      )
+    }
 
     const body = await request.json()
     const { action, userIds, data } = body

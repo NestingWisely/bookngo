@@ -40,13 +40,16 @@ function transformUser(row: any): User {
   // The application should fetch the image URL separately if avatar_image_id exists
   let avatar_url: string | undefined = undefined
   
-  if (row.images && Array.isArray(row.images) && row.images.length > 0) {
+  // Priority: 1) Use existing avatar_url if already set (from profile fetch)
+  // 2) Use images join if available
+  // 3) Fallback to avatar_url field
+  if (row.avatar_url) {
+    // avatar_url is already set (e.g., from profile fetch) - use it
+    avatar_url = row.avatar_url
+  } else if (row.images && Array.isArray(row.images) && row.images.length > 0) {
     avatar_url = row.images[0].url
   } else if (row.images && row.images.url) {
     avatar_url = row.images.url
-  } else if (row.avatar_url) {
-    // Fallback to avatar_url if it exists (for backward compatibility during migration)
-    avatar_url = row.avatar_url
   }
   
   return {
@@ -54,9 +57,8 @@ function transformUser(row: any): User {
     first_name: row.first_name,
     last_name: row.last_name,
     email: row.email,
-    phone: row.phone,
-    location: row.location,
     avatar_url,
+    role: row.role,
     created_at: row.created_at,
     updated_at: row.updated_at,
   }
@@ -371,38 +373,73 @@ export async function getService(id: string): Promise<Service | null> {
       if (!serviceData.users && serviceData.user_id) {
         const { data: userData } = await supabase
           .from('users')
-          .select('id, first_name, last_name, email, phone, location, avatar_image_id, created_at, updated_at')
+          .select('id, first_name, last_name, email, role, created_at, updated_at')
           .eq('id', serviceData.user_id)
           .single()
         if (userData) {
-          // Fetch avatar image URL if avatar_image_id exists
-          if (userData.avatar_image_id) {
-            const { data: avatarImage } = await supabase
-              .from('images')
-              .select('url')
-              .eq('id', userData.avatar_image_id)
-              .single()
-            if (avatarImage) {
-              userData.avatar_url = avatarImage.url
-            }
-          }
           serviceData.users = userData
         }
       }
+      
+      // Always fetch profile to get avatar_url, regardless of whether user join worked
+      if (serviceData.user_id) {
+        let avatar_url: string | undefined = undefined
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select(`
+            avatar_image_id,
+            avatar_image:images!profiles_avatar_image_id_fkey(url)
+          `)
+          .eq('user_id', serviceData.user_id)
+          .single()
+        
+        // PGRST116 means "not found" (0 rows) - this is expected if profile doesn't exist
+        if (!profileError || profileError.code === 'PGRST116') {
+          if (profile?.avatar_image) {
+            // avatar_image is a single object when using explicit foreign key
+            // Handle both object and array cases
+            const avatarImage = Array.isArray(profile.avatar_image) 
+              ? profile.avatar_image[0] 
+              : profile.avatar_image
+            if (avatarImage?.url) {
+              avatar_url = avatarImage.url
+            }
+          }
+          
+          // Fallback: fetch directly if join didn't work or avatar_image is null
+          if (!avatar_url && profile?.avatar_image_id) {
+            const { data: avatarImageData, error: imageError } = await supabase
+              .from('images')
+              .select('url')
+              .eq('id', profile.avatar_image_id)
+              .single()
+            if (!imageError && avatarImageData?.url) {
+              avatar_url = avatarImageData.url
+            }
+          }
+        } else if (profileError.code !== 'PGRST116') {
+          // Log non-404 errors for debugging
+          console.error('Error fetching profile for service provider avatar:', profileError)
+        }
+        
+        // Add avatar_url to user data if we have it
+        if (avatar_url && serviceData.users) {
+          const userData = Array.isArray(serviceData.users) ? serviceData.users[0] : serviceData.users
+          if (userData) {
+            userData.avatar_url = avatar_url
+            // Update the users object
+            if (Array.isArray(serviceData.users)) {
+              serviceData.users[0] = userData
+            } else {
+              serviceData.users = userData
+            }
+          }
+        }
+      }
+      
       // Map users to user (singular) for transformService
       if (serviceData.users && !serviceData.user) {
         const userData = Array.isArray(serviceData.users) ? serviceData.users[0] : serviceData.users
-        // Fetch avatar image URL if avatar_image_id exists but avatar_url is not set
-        if (userData.avatar_image_id && !userData.avatar_url) {
-          const { data: avatarImage } = await supabase
-            .from('images')
-            .select('url')
-            .eq('id', userData.avatar_image_id)
-            .single()
-          if (avatarImage) {
-            userData.avatar_url = avatarImage.url
-          }
-        }
         serviceData.user = userData
       }
     }
@@ -423,8 +460,8 @@ export async function getService(id: string): Promise<Service | null> {
     if (!portfolioImagesError && portfolioImagesData) {
       service.portfolio_images = portfolioImagesData
         .map(item => {
-          // Handle both image (singular) and images (plural) from PostgREST
-          const imageData = item.image || (Array.isArray(item.images) ? item.images[0] : item.images)
+          // Handle images (plural) from PostgREST
+          const imageData = Array.isArray(item.images) ? item.images[0] : item.images
           return imageData ? transformImage(imageData) : null
         })
         .filter((img): img is Image => img !== null)
@@ -635,7 +672,7 @@ export async function getServices(
             portfolioMap.set(item.service_id, [])
           }
           // Handle both image (singular) and images (plural) from PostgREST
-          const imageData = item.image || (Array.isArray(item.images) ? item.images[0] : item.images)
+          const imageData = Array.isArray(item.images) ? item.images[0] : item.images
           if (imageData) {
             portfolioMap.get(item.service_id)!.push(transformImage(imageData))
           }
@@ -934,7 +971,7 @@ export async function getServicesPaginated(options: {
             portfolioMap.set(item.service_id, [])
           }
           // Handle both image (singular) and images (plural) from PostgREST
-          const imageData = item.image || (Array.isArray(item.images) ? item.images[0] : item.images)
+          const imageData = Array.isArray(item.images) ? item.images[0] : item.images
           if (imageData) {
             portfolioMap.get(item.service_id)!.push(transformImage(imageData))
           }
@@ -1156,3 +1193,4 @@ export async function getUserServiceReviews(userId: string): Promise<Review[]> {
     return []
   }
 }
+

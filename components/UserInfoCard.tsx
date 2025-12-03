@@ -15,6 +15,10 @@ export interface UserInfoCardProps {
    */
   title?: string
   /**
+   * Optional category name to display under the user name
+   */
+  category?: string
+  /**
    * Avatar size - defaults to 'md' (48px)
    */
   avatarSize?: 'sm' | 'md' | 'lg'
@@ -60,6 +64,7 @@ export interface UserInfoCardProps {
 export function UserInfoCard({
   user,
   title,
+  category,
   avatarSize = 'md',
   showRole = true,
   clickable = true,
@@ -151,7 +156,19 @@ export function UserInfoCard({
                 >
                   {userName}
                 </p>
-                {showRole && userRole && (
+                {category && (
+                  <p
+                    className={cn(
+                      'text-muted-foreground truncate',
+                      avatarSize === 'sm' && 'text-[10px]',
+                      avatarSize === 'md' && 'text-xs',
+                      avatarSize === 'lg' && 'text-sm'
+                    )}
+                  >
+                    {category}
+                  </p>
+                )}
+                {showRole && userRole && !category && (
                   <p
                     className={cn(
                       'text-muted-foreground truncate',
@@ -200,7 +217,19 @@ export function UserInfoCard({
                 >
                   {userName}
                 </p>
-                {showRole && userRole && (
+                {category && (
+                  <p
+                    className={cn(
+                      'text-muted-foreground truncate',
+                      avatarSize === 'sm' && 'text-[10px]',
+                      avatarSize === 'md' && 'text-xs',
+                      avatarSize === 'lg' && 'text-sm'
+                    )}
+                  >
+                    {category}
+                  </p>
+                )}
+                {showRole && userRole && !category && (
                   <p
                     className={cn(
                       'text-muted-foreground truncate',
