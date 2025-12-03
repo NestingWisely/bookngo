@@ -76,20 +76,23 @@ export function ServiceCarousel({
         <Carousel opts={defaultCarouselOptions} className="w-full relative">
           <CarouselContent className="-ml-2 md:-ml-4 scrollbar-hide">
             {services.map((service) => (
-              <CarouselItem key={service.id} className="pl-2 md:pl-4 basis-auto">
-                {renderService ? (
-                  renderService(service)
-                ) : (
-                  <ServiceCard
-                    service={service}
-                    cardConfig={cardConfig}
-                    onServiceClick={handleServiceClick}
-                    onWishlistClick={handleWishlistClick}
-                    showWishlist={showWishlist}
-                    showRating={showRating}
-                    href={`/services/${service.id}`}
-                  />
-                )}
+              <CarouselItem key={service.id} className="pl-2 md:pl-4 basis-[280px] sm:basis-[300px]">
+                <div className="w-full">
+                  {renderService ? (
+                    renderService(service)
+                  ) : (
+                    <ServiceCard
+                      service={service}
+                      cardConfig={cardConfig}
+                      onServiceClick={handleServiceClick}
+                      onWishlistClick={handleWishlistClick}
+                      showWishlist={showWishlist}
+                      showRating={showRating}
+                      href={`/services/${service.id}`}
+                      className="w-full"
+                    />
+                  )}
+                </div>
               </CarouselItem>
             ))}
           </CarouselContent>

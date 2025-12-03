@@ -1,11 +1,44 @@
+'use client'
+
+import * as React from 'react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import Link from 'next/link'
 import { Users, Package, Settings, BarChart3 } from 'lucide-react'
+import { useRequireAdmin } from '@/lib/auth'
 
 export default function AdminPage() {
+  useRequireAdmin()
+  const [stats, setStats] = React.useState({
+    users: 0,
+    services: 0,
+    activeServices: 0,
+    recentUsers: 0,
+    recentServices: 0,
+  })
+  const [isLoading, setIsLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    fetchStats()
+  }, [])
+
+  const fetchStats = async () => {
+    setIsLoading(true)
+    try {
+      const response = await fetch('/api/stats/admin')
+      if (response.ok) {
+        const data = await response.json()
+        setStats(data)
+      }
+    } catch (error) {
+      console.error('Error fetching stats:', error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
   return (
     <main className="min-h-screen flex flex-col bg-background">
       <Header
@@ -40,7 +73,11 @@ export default function AdminPage() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">—</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">{stats.users}</div>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Registered users
                 </p>
@@ -53,35 +90,49 @@ export default function AdminPage() {
                 <Package className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">—</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">{stats.services}</div>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  Active services
+                  Total services
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Analytics</CardTitle>
+                <CardTitle className="text-sm font-medium">Active Services</CardTitle>
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">—</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">{stats.activeServices}</div>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  System metrics
+                  Active listings
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Settings</CardTitle>
+                <CardTitle className="text-sm font-medium">Recent Activity</CardTitle>
                 <Settings className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">—</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">
+                    {stats.recentUsers + stats.recentServices}
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  System configuration
+                  New in last 7 days
                 </p>
               </CardContent>
             </Card>

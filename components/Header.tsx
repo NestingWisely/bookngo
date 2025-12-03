@@ -120,7 +120,7 @@ export function Header({
           {showThemeToggle && <ThemeToggle />}
 
           {/* User Menu */}
-          {showUserMenu && <UserMenu items={defaultUserMenuItems} />}
+          {showUserMenu && <UserMenu items={userMenuItems.length > 0 ? userMenuItems : undefined} />}
         </div>
       </div>
     </header>

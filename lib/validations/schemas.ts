@@ -30,7 +30,6 @@ export const categorySchema = z.object({
     .max(255)
     .regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   image_id: z.string().uuid('Image ID must be a valid UUID').optional().nullable(),
-  image: z.string().url('Image must be a valid URL').optional(), // For backward compatibility
   count: z.number().int().min(0).optional().nullable(),
   status: z.enum(['available', 'coming-soon']).optional(),
   description: z.string().optional().nullable(),
@@ -151,8 +150,7 @@ export const userSchema = z.object({
   first_name: z.string().min(1, 'First name is required').max(100),
   last_name: z.string().min(1, 'Last name is required').max(100),
   email: z.string().email('Email must be a valid email address'),
-  phone: z.string().optional().nullable(),
-  location: z.string().optional().nullable(),
+  // Note: phone and location are now in profiles table, not users table
 })
 
 export const userUpdateSchema = userSchema.partial().omit({ id: true })
@@ -164,7 +162,8 @@ export const userUpdateSchema = userSchema.partial().omit({ id: true })
 export const profileSchema = z.object({
   user_id: z.string().uuid('User ID must be a valid UUID'),
   avatar_image_id: z.string().uuid('Avatar image ID must be a valid UUID').optional().nullable(),
-  bio: z.string().optional().nullable(),
+  cover_image_id: z.string().uuid('Cover image ID must be a valid UUID').optional().nullable(),
+  bio: z.string().max(500, 'Bio must be less than 500 characters').optional().nullable(),
   role: z.string().optional().nullable(),
   profile_link: z.string().url().optional().nullable(),
 })

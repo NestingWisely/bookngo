@@ -2,16 +2,16 @@
 
 import Link from 'next/link'
 import { Award, Briefcase, GraduationCap } from 'lucide-react'
-import { type Host, type Qualification } from '@/types'
+import { type User, type Qualification } from '@/types'
 import { Button } from '@/components/ui/button'
 import { UserInfoCard } from '@/components/UserInfoCard'
 import { cn } from '@/lib/utils'
 
 export interface QualificationsProps {
   /**
-   * The host data
+   * The user/service provider data (replaces host)
    */
-  host?: Host
+  user?: User
   /**
    * List of qualifications
    */
@@ -46,36 +46,38 @@ const qualificationIcons = {
  * ```
  */
 export function Qualifications({
-  host,
+  user,
   qualifications = [],
   onMessageHost,
   className,
 }: QualificationsProps) {
+  const userName = user ? `${user.first_name} ${user.last_name}`.trim() : 'Service Provider'
+  
   return (
     <section className={cn('space-y-6', className)}>
       <h2 className="text-[22px] font-semibold leading-[26px] text-foreground">
         My qualifications
       </h2>
 
-      {/* Host Profile */}
-      {host && (
+      {/* User Profile */}
+      {user && (
         <div className="space-y-4">
           <div className="flex items-start justify-between">
             <UserInfoCard
-              host={host}
+              user={user}
               avatarSize="lg"
-              showRole={true}
+              showRole={false}
               clickable={true}
               padding="none"
               showBorder={false}
               className="mb-0"
             />
-            {host.profileLink && (
+            {user.id && (
               <Link
-                href={host.profileLink}
+                href={`/users/${user.id}`}
                 className="text-sm text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded"
               >
-                Go to Host full profile
+                Go to full profile
               </Link>
             )}
           </div>
@@ -109,19 +111,19 @@ export function Qualifications({
         </div>
       )}
 
-      {/* Message Host Button */}
-      {host && (
+      {/* Message User Button */}
+      {user && (
         <div className="pt-4">
           <Button
             variant="outline"
             className="w-full"
             onClick={onMessageHost}
           >
-            Message {host.name}
+            Message {userName}
           </Button>
           <p className="mt-3 text-xs text-center text-muted-foreground">
             To help protect your payment, always use bookNgo to send money and
-            communicate with hosts.
+            communicate with service providers.
           </p>
         </div>
       )}

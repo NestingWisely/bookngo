@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import Image from 'next/image'
-import { type ServicePackage, type Host } from '@/types'
+import { type ServicePackage, type User } from '@/types'
 import { cn } from '@/lib/utils'
 import {
   Dialog,
@@ -41,9 +41,9 @@ export interface PackageModalProps {
    */
   onPackageView?: (pkg: ServicePackage) => void
   /**
-   * Service provider/host information
+   * Service provider/user information (replaces host)
    */
-  host?: Host
+  user?: User
   /**
    * Service title
    */
@@ -61,7 +61,7 @@ export function PackageModal({
   onOpenChange,
   onPackageSelect,
   onPackageView,
-  host,
+  user,
   serviceTitle,
 }: PackageModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
@@ -139,12 +139,12 @@ export function PackageModal({
           >
             {/* Left: Image Gallery */}
             <div className="w-full md:w-1/2 flex flex-col border-b md:border-b-0 md:border-r border-border flex-shrink-0">
-              {/* Host Info and Service Title */}
+              {/* User Info and Service Title */}
               <UserInfoCard
-                host={host}
+                user={user}
                 title={serviceTitle}
                 avatarSize="md"
-                showRole={true}
+                showRole={false}
                 clickable={true}
                 padding="md"
                 showBorder={true}

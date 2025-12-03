@@ -15,6 +15,8 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Info } from 'lucide-react'
+import { Header } from '@/components/Header'
+import { Footer } from '@/components/Footer'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -54,14 +56,38 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold">Log in</CardTitle>
-          <CardDescription>
-            Enter your email and password to access your account
-          </CardDescription>
-        </CardHeader>
+    <main className="min-h-screen flex flex-col bg-background">
+      <Header
+        navigationItems={[
+          { label: 'Homes', href: '/', active: false },
+          { label: 'Experiences', href: '/experiences', badge: 'NEW', active: false },
+          { label: 'Services', href: '/services', badge: 'NEW', active: false },
+        ]}
+        searchConfig={{
+          showSearch: true,
+          mobilePlaceholder: 'Anywhere · Any week · Add guests',
+        }}
+        showThemeToggle={true}
+        showUserMenu={true}
+        showSearch={true}
+      />
+      <div className="flex-1">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+          <div className="mb-8">
+            <h1 className="text-3xl font-semibold text-foreground">Log in</h1>
+            <p className="text-muted-foreground mt-2">
+              Enter your email and password to access your account
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <Card>
+              <CardHeader className="space-y-1">
+                <CardTitle className="text-2xl font-bold">Sign In</CardTitle>
+                <CardDescription>
+                  Access your account with your credentials
+                </CardDescription>
+              </CardHeader>
         <CardContent className="space-y-4">
           {/* Password Info Alert */}
           <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950">
@@ -133,8 +159,12 @@ export default function LoginPage() {
             </Link>
           </div>
         </CardFooter>
-      </Card>
-    </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+      <Footer showBrand={true} />
+    </main>
   )
 }
 

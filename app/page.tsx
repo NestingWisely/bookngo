@@ -3,7 +3,7 @@ import { CategoryCarousel } from '@/components/CategoryCarousel'
 import { ServiceCarousel } from '@/components/ServiceCarousel'
 import { Footer } from '@/components/Footer'
 import { type Category, type Service, type NavigationItem } from '@/types'
-import { getCategories, getServices } from '@/lib/supabase/queries'
+import { getCategories, getServices, getServiceCountsByCategory } from '@/lib/supabase/queries'
 
 // Navigation items for header
 const navigationItems: NavigationItem[] = [
@@ -13,8 +13,9 @@ const navigationItems: NavigationItem[] = [
 ]
 
 export default async function Home() {
-  // Fetch categories and services from Supabase
+  // Fetch categories and service counts from Supabase
   const categories = await getCategories()
+  const serviceCounts = await getServiceCountsByCategory()
   const allServices = await getServices()
 
   // Group services by category
@@ -26,6 +27,12 @@ export default async function Home() {
     }
     servicesByCategory[categoryId].push(service)
   })
+
+  // Update categories with actual service counts from database
+  const categoriesWithCounts = categories.map((category) => ({
+    ...category,
+    count: serviceCounts[category.id] || 0,
+  }))
 
   // Get photography category services
   const photographyCategory = categories.find((c) => c.slug === 'photography')
@@ -55,7 +62,7 @@ export default async function Home() {
       {/* Category Carousel */}
       <CategoryCarousel
         title="Services in"
-        categories={categories}
+        categories={categoriesWithCounts}
         location="Baltimore"
         showHeader={true}
         showCount={true}

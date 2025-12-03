@@ -81,7 +81,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
               {/* Service Cover Header - Reusable component */}
               <ServiceCoverHeader
                 service={service}
-                host={service.host}
+                user={service.user}
                 showUserInfo={true}
                 avatarSize="md"
                 clickable={true}
@@ -99,7 +99,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
                     service={service}
                     packages={packages}
                     selectedPackage={selectedPackage}
-                    host={service.host}
+                    host={service.user}
                   />
 
                   <Separator />

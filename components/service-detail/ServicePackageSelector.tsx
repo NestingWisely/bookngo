@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { type ServicePackage as ServicePackageType, type Host } from '@/types'
+import { type ServicePackage as ServicePackageType, type User } from '@/types'
 import { cn } from '@/lib/utils'
 import { ServicePackage } from '@/components/ServicePackage'
 import { PackageModal } from './PackageModal'
@@ -21,9 +21,9 @@ export interface ServicePackageSelectorProps {
    */
   onPackageSelect?: (pkg: ServicePackageType) => void
   /**
-   * Service provider/host information
+   * Service provider/user information (replaces host)
    */
-  host?: Host
+  user?: User
   /**
    * Service title
    */
@@ -52,7 +52,7 @@ export function ServicePackageSelector({
   packages,
   selectedPackageId,
   onPackageSelect,
-  host,
+  user,
   serviceTitle,
   className,
 }: ServicePackageSelectorProps) {
@@ -100,7 +100,7 @@ export function ServicePackageSelector({
         open={modalOpen}
         onOpenChange={setModalOpen}
         onPackageSelect={handleModalPackageSelect}
-        host={host}
+        user={user}
         serviceTitle={serviceTitle}
       />
     </>

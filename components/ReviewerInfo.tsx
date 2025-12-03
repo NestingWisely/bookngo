@@ -8,7 +8,7 @@ export interface ReviewerInfoProps {
   /**
    * Reviewer's name
    */
-  name: string
+  name?: string | null
   /**
    * Reviewer's avatar image URL
    */
@@ -51,7 +51,7 @@ export interface ReviewerInfoProps {
  * ```
  */
 export function ReviewerInfo({
-  name,
+  name = 'Anonymous',
   avatarUrl,
   location,
   profileLink,
@@ -59,13 +59,17 @@ export function ReviewerInfo({
   clickable = true,
   className,
 }: ReviewerInfoProps) {
-  const getInitials = (name: string) => {
+  const getInitials = (name: string | null | undefined) => {
+    if (!name || typeof name !== 'string') {
+      return '??'
+    }
     return name
       .split(' ')
       .map((n) => n[0])
+      .filter(Boolean)
       .join('')
       .toUpperCase()
-      .slice(0, 2)
+      .slice(0, 2) || '??'
   }
 
   const avatarSizes = {
@@ -86,11 +90,11 @@ export function ReviewerInfo({
         <Link
           href={profileLink}
           className="flex items-center gap-3 hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg"
-          aria-label={`View ${name} profile`}
+          aria-label={`View ${name || 'Anonymous'} profile`}
         >
           {avatarUrl ? (
             <Avatar className={cn(avatarSizes[avatarSize])}>
-              <AvatarImage src={avatarUrl} alt={name} />
+              <AvatarImage src={avatarUrl} alt={name || 'Anonymous'} />
               <AvatarFallback>{getInitials(name)}</AvatarFallback>
             </Avatar>
           ) : (
@@ -119,7 +123,7 @@ export function ReviewerInfo({
                 textSizes[avatarSize]
               )}
             >
-              {name}
+              {name || 'Anonymous'}
             </p>
             {location && (
               <p
@@ -139,7 +143,7 @@ export function ReviewerInfo({
         <>
           {avatarUrl ? (
             <Avatar className={cn(avatarSizes[avatarSize])}>
-              <AvatarImage src={avatarUrl} alt={name} />
+              <AvatarImage src={avatarUrl} alt={name || 'Anonymous'} />
               <AvatarFallback>{getInitials(name)}</AvatarFallback>
             </Avatar>
           ) : (
@@ -168,7 +172,7 @@ export function ReviewerInfo({
                 textSizes[avatarSize]
               )}
             >
-              {name}
+              {name || 'Anonymous'}
             </p>
             {location && (
               <p

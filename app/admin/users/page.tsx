@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRequireAdmin } from '@/lib/auth'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,6 +19,7 @@ import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 
 export default function AdminUsersPage() {
+  useRequireAdmin()
   const [users, setUsers] = useState<User[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)

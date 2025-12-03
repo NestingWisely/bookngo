@@ -2,7 +2,6 @@ import { createClient } from './server'
 import {
   type Service,
   type Category,
-  type Host,
   type ServicePackage,
   type Qualification,
   type Review,
@@ -36,6 +35,20 @@ function transformImage(row: any): Image {
  * Transform database row to User type
  */
 function transformUser(row: any): User {
+  // Handle avatar_url from avatar_image_id
+  // If images join exists, use that URL, otherwise avatar_url will be undefined
+  // The application should fetch the image URL separately if avatar_image_id exists
+  let avatar_url: string | undefined = undefined
+  
+  if (row.images && Array.isArray(row.images) && row.images.length > 0) {
+    avatar_url = row.images[0].url
+  } else if (row.images && row.images.url) {
+    avatar_url = row.images.url
+  } else if (row.avatar_url) {
+    // Fallback to avatar_url if it exists (for backward compatibility during migration)
+    avatar_url = row.avatar_url
+  }
+  
   return {
     id: row.id,
     first_name: row.first_name,
@@ -43,6 +56,7 @@ function transformUser(row: any): User {
     email: row.email,
     phone: row.phone,
     location: row.location,
+    avatar_url,
     created_at: row.created_at,
     updated_at: row.updated_at,
   }
@@ -57,6 +71,8 @@ function transformProfile(row: any): Profile {
     user_id: row.user_id,
     avatar_image_id: row.avatar_image_id,
     avatar_image: row.avatar_image ? transformImage(row.avatar_image) : undefined,
+    cover_image_id: row.cover_image_id,
+    cover_image: row.cover_image ? transformImage(row.cover_image) : undefined,
     bio: row.bio,
     role: row.role,
     profile_link: row.profile_link,
@@ -84,22 +100,7 @@ function transformCategory(row: any): Category {
   }
 }
 
-/**
- * Transform database row to Host type
- */
-function transformHost(row: any): Host {
-  return {
-    id: row.id,
-    name: row.name,
-    avatar_image_id: row.avatar_image_id,
-    avatar_image: row.avatar_image ? transformImage(row.avatar_image) : undefined,
-    avatar: row.avatar_image?.url || row.avatar, // For backward compatibility
-    role: row.role,
-    profileLink: row.profile_link,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  }
-}
+// transformHost removed - use transformUser instead
 
 /**
  * Transform database row to Service type
@@ -198,9 +199,14 @@ function transformService(row: any): Service {
   // Portfolio images are now fetched separately from service_portfolio_images table
   // This will be handled in getService function
 
-  // Add host if exists
-  if (row.host) {
-    service.host = transformHost(row.host)
+  // Add user if exists (replaces host)
+  if (row.user) {
+    service.user = transformUser(row.user)
+  }
+  
+  // Add user_id if exists
+  if (row.user_id) {
+    service.user_id = row.user_id
   }
 
   // Add category if exists
@@ -238,7 +244,7 @@ function transformServicePackage(row: any): ServicePackage {
 function transformQualification(row: any): Qualification {
   return {
     id: row.id,
-    host_id: row.host_id,
+    user_id: row.user_id, // Changed from host_id
     title: row.title,
     description: row.description,
     icon: row.icon,
@@ -248,31 +254,33 @@ function transformQualification(row: any): Qualification {
   }
 }
 
-/**
- * Transform database row to Customer type
- */
-function transformCustomer(row: any): any {
-  return {
-    id: row.id,
-    first_name: row.first_name,
-    last_name: row.last_name,
-    email: row.email,
-    avatar: row.avatar,
-    location: row.location,
-    phone: row.phone,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  }
-}
+// transformCustomer removed - use transformUser instead
 
 /**
  * Transform database row to Review type
  */
 function transformReview(row: any): Review {
+  // Use user's name as fallback if author is missing
+  let author = row.author
+  if (!author && row.user) {
+    const user = Array.isArray(row.user) ? row.user[0] : row.user
+    if (user?.first_name && user?.last_name) {
+      author = `${user.first_name} ${user.last_name}`
+    } else if (user?.first_name) {
+      author = user.first_name
+    } else if (user?.email) {
+      author = user.email.split('@')[0] // Use email username as fallback
+    }
+  }
+  // Final fallback
+  if (!author) {
+    author = 'Anonymous'
+  }
+
   return {
     id: row.id,
     service_id: row.service_id,
-    author: row.author,
+    author,
     author_avatar_image_id: row.author_avatar_image_id,
     author_avatar_image: row.author_avatar_image ? transformImage(row.author_avatar_image) : undefined,
     authorAvatar: row.author_avatar_image?.url || row.author_avatar, // For backward compatibility
@@ -280,8 +288,7 @@ function transformReview(row: any): Review {
     rating: row.rating,
     date: row.date,
     text: row.text,
-    customer_id: row.customer_id, // Deprecated - use user_id
-    user_id: row.user_id,
+    user_id: row.user_id, // Single source of truth
     user: row.user ? transformUser(row.user) : undefined,
     host_reply: row.host_reply,
     host_reply_date: row.host_reply_date,
@@ -297,65 +304,160 @@ export async function getService(id: string): Promise<Service | null> {
   try {
     const supabase = await createClient()
 
-    // Fetch service with image, category, and host (with their images)
+    // Fetch service with joins using actual foreign key relationships from Supabase
+    // Foreign keys: image_id → images.id, category_id → categories.id, user_id → users.id
     const { data: serviceData, error: serviceError } = await supabase
       .from('services')
       .select(`
         *,
-        image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
-        category:categories(*, image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)),
-        host:hosts(*, avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at))
+        images!services_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
+        categories!services_category_id_fkey(*, images!categories_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)),
+        users!services_user_id_fkey(id, first_name, last_name, email, phone, location, avatar_image_id, created_at, updated_at)
       `)
       .eq('id', id)
       .single()
 
     if (serviceError || !serviceData) {
-      console.error('Error fetching service:', serviceError)
+      // PGRST116 means "not found" (0 rows) - this is expected, not an error
+      if (serviceError?.code !== 'PGRST116') {
+        console.error('Error fetching service:', {
+          error: serviceError,
+          message: serviceError?.message,
+          code: serviceError?.code,
+          details: serviceError?.details,
+          hint: serviceError?.hint,
+          serviceId: id
+        })
+      }
       return null
+    }
+
+    // Fallback: If joins didn't work, fetch related data separately
+    // This ensures we always have the data even if PostgREST joins fail
+    if (serviceData) {
+      // Fetch image if not included in join
+      if (!serviceData.images && serviceData.image_id) {
+        const { data: imageData } = await supabase
+          .from('images')
+          .select('*')
+          .eq('id', serviceData.image_id)
+          .single()
+        if (imageData) {
+          serviceData.images = imageData
+        }
+      }
+      // Map images to image (singular) for transformService
+      if (serviceData.images && !serviceData.image) {
+        serviceData.image = Array.isArray(serviceData.images) ? serviceData.images[0] : serviceData.images
+      }
+
+      // Fetch category if not included in join
+      if (!serviceData.categories && serviceData.category_id) {
+        const { data: categoryData } = await supabase
+          .from('categories')
+          .select('*')
+          .eq('id', serviceData.category_id)
+          .single()
+        if (categoryData) {
+          serviceData.categories = categoryData
+        }
+      }
+      // Map categories to category (singular) for transformService
+      if (serviceData.categories && !serviceData.category) {
+        serviceData.category = Array.isArray(serviceData.categories) ? serviceData.categories[0] : serviceData.categories
+      }
+
+      // Fetch user if not included in join
+      if (!serviceData.users && serviceData.user_id) {
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id, first_name, last_name, email, phone, location, avatar_image_id, created_at, updated_at')
+          .eq('id', serviceData.user_id)
+          .single()
+        if (userData) {
+          // Fetch avatar image URL if avatar_image_id exists
+          if (userData.avatar_image_id) {
+            const { data: avatarImage } = await supabase
+              .from('images')
+              .select('url')
+              .eq('id', userData.avatar_image_id)
+              .single()
+            if (avatarImage) {
+              userData.avatar_url = avatarImage.url
+            }
+          }
+          serviceData.users = userData
+        }
+      }
+      // Map users to user (singular) for transformService
+      if (serviceData.users && !serviceData.user) {
+        const userData = Array.isArray(serviceData.users) ? serviceData.users[0] : serviceData.users
+        // Fetch avatar image URL if avatar_image_id exists but avatar_url is not set
+        if (userData.avatar_image_id && !userData.avatar_url) {
+          const { data: avatarImage } = await supabase
+            .from('images')
+            .select('url')
+            .eq('id', userData.avatar_image_id)
+            .single()
+          if (avatarImage) {
+            userData.avatar_url = avatarImage.url
+          }
+        }
+        serviceData.user = userData
+      }
     }
 
     const service = transformService(serviceData)
 
-    // Fetch portfolio images from service_portfolio_images table
+    // Fetch portfolio images from service_portfolio_images table using actual foreign key from Supabase
     const { data: portfolioImagesData, error: portfolioImagesError } = await supabase
       .from('service_portfolio_images')
       .select(`
         image_id,
         display_order,
-        image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        images!service_portfolio_images_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .eq('service_id', id)
       .order('display_order', { ascending: true })
 
     if (!portfolioImagesError && portfolioImagesData) {
       service.portfolio_images = portfolioImagesData
-        .map(item => item.image ? transformImage(item.image) : null)
+        .map(item => {
+          // Handle both image (singular) and images (plural) from PostgREST
+          const imageData = item.image || (Array.isArray(item.images) ? item.images[0] : item.images)
+          return imageData ? transformImage(imageData) : null
+        })
         .filter((img): img is Image => img !== null)
       // For backward compatibility, also set portfolioImages as URLs
       service.portfolioImages = service.portfolio_images.map(img => img.url)
     }
 
-    // Fetch service packages (with images)
+    // Fetch service packages (with images) using actual foreign key from Supabase
     const { data: packagesData, error: packagesError } = await supabase
       .from('service_packages')
       .select(`
         *,
-        image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        images!service_packages_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .eq('service_id', id)
       .order('price', { ascending: true })
 
     if (!packagesError && packagesData) {
-      service.packages = packagesData.map(transformServicePackage)
+      // Map images (plural) to image (singular) for transformServicePackage
+      const packagesWithImage = packagesData.map(pkg => ({
+        ...pkg,
+        image: pkg.image || (Array.isArray(pkg.images) ? pkg.images[0] : pkg.images)
+      }))
+      service.packages = packagesWithImage.map(transformServicePackage)
     }
 
-    // Fetch qualifications if host exists
-    if (service.host?.id) {
+    // Fetch qualifications if user exists
+    if (service.user_id) {
       const { data: qualificationsData, error: qualificationsError } =
         await supabase
           .from('qualifications')
           .select('*')
-          .eq('host_id', service.host.id)
+          .eq('user_id', service.user_id)
           .order('type', { ascending: true })
 
       if (!qualificationsError && qualificationsData) {
@@ -363,19 +465,25 @@ export async function getService(id: string): Promise<Service | null> {
       }
     }
 
-    // Fetch reviews (with user and avatar image)
+    // Fetch reviews (with user and avatar image) using actual foreign keys from Supabase
     const { data: reviewsData, error: reviewsError } = await supabase
       .from('reviews')
       .select(`
         *,
-        user:users(id, first_name, last_name, email, phone, location, created_at, updated_at),
-        author_avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        users!reviews_user_id_fkey(id, first_name, last_name, email, phone, location, created_at, updated_at),
+        images!reviews_author_avatar_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .eq('service_id', id)
       .order('created_at', { ascending: false })
 
     if (!reviewsError && reviewsData) {
-      service.reviews = reviewsData.map(transformReview)
+      // Map users/images (plural) to user/image (singular) for transformReview
+      const reviewsWithMappedData = reviewsData.map(review => ({
+        ...review,
+        user: review.user || (Array.isArray(review.users) ? review.users[0] : review.users),
+        author_avatar_image: review.author_avatar_image || (Array.isArray(review.images) ? review.images[0] : review.images)
+      }))
+      service.reviews = reviewsWithMappedData.map(transformReview)
       // Update review count
       service.reviewCount = reviewsData.length
       // Calculate average rating
@@ -404,14 +512,14 @@ export async function getServices(
   try {
     const supabase = await createClient()
 
-    // Build query with image joins
+    // Build query with image joins using actual foreign key relationships from Supabase
     let query = supabase
       .from('services')
       .select(`
         *,
-        image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
-        category:categories(*, image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)),
-        host:hosts(*, avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at))
+        images!services_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
+        categories!services_category_id_fkey(*, images!categories_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)),
+        users!services_user_id_fkey(id, first_name, last_name, email, phone, location, avatar_image_id, created_at, updated_at)
       `)
       .order('created_at', { ascending: false })
 
@@ -421,13 +529,90 @@ export async function getServices(
 
     const { data: servicesData, error: servicesError } = await query
 
-    if (servicesError || !servicesData) {
-      console.error('Error fetching services:', servicesError)
+    if (servicesError) {
+      console.error('Error fetching services:', JSON.stringify(servicesError, null, 2))
+      console.error('Error details:', {
+        message: servicesError.message,
+        code: servicesError.code,
+        details: servicesError.details,
+        hint: servicesError.hint
+      })
       return []
     }
 
+    if (!servicesData) {
+      console.error('No services data returned')
+      return []
+    }
+
+    // Map plural forms (images, categories, users) to singular (image, category, user) for transformService
+    const servicesWithMappedData = servicesData.map(service => {
+      // Handle images: check if images array exists and has items
+      let image = service.image
+      if (!image && service.images) {
+        if (Array.isArray(service.images) && service.images.length > 0) {
+          image = service.images[0]
+        } else if (!Array.isArray(service.images)) {
+          image = service.images
+        }
+      }
+
+      // Handle categories
+      let category = service.category
+      if (!category && service.categories) {
+        if (Array.isArray(service.categories) && service.categories.length > 0) {
+          category = service.categories[0]
+        } else if (!Array.isArray(service.categories)) {
+          category = service.categories
+        }
+      }
+
+      // Handle users
+      let user = service.user
+      if (!user && service.users) {
+        if (Array.isArray(service.users) && service.users.length > 0) {
+          user = service.users[0]
+        } else if (!Array.isArray(service.users)) {
+          user = service.users
+        }
+      }
+
+      return {
+        ...service,
+        image,
+        category,
+        user,
+      }
+    })
+
+    // Fetch avatar URLs for all users that have avatar_image_id but no avatar_url
+    const usersNeedingAvatars = servicesWithMappedData
+      .map(s => s.user)
+      .filter((u): u is any => u && u.avatar_image_id && !u.avatar_url)
+    
+    if (usersNeedingAvatars.length > 0) {
+      const avatarImageIds = [...new Set(usersNeedingAvatars.map(u => u.avatar_image_id))]
+      const { data: avatarImages } = await supabase
+        .from('images')
+        .select('id, url')
+        .in('id', avatarImageIds)
+      
+      if (avatarImages) {
+        const avatarMap = new Map(avatarImages.map(img => [img.id, img.url]))
+        // Update users with avatar URLs
+        servicesWithMappedData.forEach(service => {
+          if (service.user && service.user.avatar_image_id && !service.user.avatar_url) {
+            const avatarUrl = avatarMap.get(service.user.avatar_image_id)
+            if (avatarUrl) {
+              service.user.avatar_url = avatarUrl
+            }
+          }
+        })
+      }
+    }
+
     // Transform services
-    const services = servicesData.map(transformService)
+    const services = servicesWithMappedData.map(transformService)
 
     // Fetch portfolio images for all services in parallel
     const serviceIds = services.map(s => s.id)
@@ -437,7 +622,7 @@ export async function getServices(
         .select(`
           service_id,
           display_order,
-          image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+          images!service_portfolio_images_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
         `)
         .in('service_id', serviceIds)
         .order('display_order', { ascending: true })
@@ -449,8 +634,10 @@ export async function getServices(
           if (!portfolioMap.has(item.service_id)) {
             portfolioMap.set(item.service_id, [])
           }
-          if (item.image) {
-            portfolioMap.get(item.service_id)!.push(transformImage(item.image))
+          // Handle both image (singular) and images (plural) from PostgREST
+          const imageData = item.image || (Array.isArray(item.images) ? item.images[0] : item.images)
+          if (imageData) {
+            portfolioMap.get(item.service_id)!.push(transformImage(imageData))
           }
         }
 
@@ -472,26 +659,316 @@ export async function getServices(
 }
 
 /**
+ * Get service counts per category
+ * Uses efficient counting by fetching all category_ids with pagination
+ */
+export async function getServiceCountsByCategory(): Promise<Record<string, number>> {
+  try {
+    const supabase = await createClient()
+    const counts: Record<string, number> = {}
+    const pageSize = 1000 // Supabase default limit
+    let offset = 0
+    let hasMore = true
+    
+    // Fetch all category_ids in batches to handle Supabase's 1000 row limit
+    while (hasMore) {
+      const { data, error } = await supabase
+        .from('services')
+        .select('category_id', { count: 'exact' })
+        .range(offset, offset + pageSize - 1)
+      
+      if (error) {
+        console.error('Error fetching service counts:', error)
+        break
+      }
+      
+      if (!data || data.length === 0) {
+        hasMore = false
+        break
+      }
+      
+      // Count services per category
+      data.forEach((service) => {
+        const categoryId = service.category_id
+        if (categoryId) {
+          counts[categoryId] = (counts[categoryId] || 0) + 1
+        }
+      })
+      
+      // If we got less than pageSize, we've reached the end
+      if (data.length < pageSize) {
+        hasMore = false
+      } else {
+        offset += pageSize
+      }
+    }
+    
+    return counts
+  } catch (error) {
+    console.error('Error in getServiceCountsByCategory:', error)
+    return {}
+  }
+}
+
+/**
  * Fetch all categories
  */
 export async function getCategories(): Promise<Category[]> {
   try {
     const supabase = await createClient()
 
+    // Fetch categories with images using actual foreign key from Supabase
     const { data: categoriesData, error: categoriesError } = await supabase
       .from('categories')
-      .select('*')
+      .select(`
+        *,
+        images!categories_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+      `)
       .order('name', { ascending: true })
 
     if (categoriesError || !categoriesData) {
-      console.error('Error fetching categories:', categoriesError)
+      // PGRST116 means "not found" (0 rows) - this is expected, not an error
+      if (categoriesError?.code !== 'PGRST116') {
+        console.error('Error fetching categories:', categoriesError)
+      }
       return []
     }
 
-    return categoriesData.map(transformCategory)
+    // Map images (plural) to image (singular) for transformCategory
+    // All image data comes from the images table via image_id foreign key
+    let categoriesWithMappedData = categoriesData.map(category => {
+      // Use the joined images object from the foreign key relationship
+      const imageObject = Array.isArray(category.images) ? category.images[0] : category.images
+      return {
+        ...category,
+        // Set image to the joined object
+        image: imageObject || undefined,
+        // Set image_url from the joined image object
+        image_url: imageObject?.url || undefined
+      }
+    })
+
+    // Fallback: If joins didn't work, fetch images separately
+    for (const category of categoriesWithMappedData) {
+      if (!category.image && category.image_id) {
+        const { data: imageData } = await supabase
+          .from('images')
+          .select('*')
+          .eq('id', category.image_id)
+          .single()
+        if (imageData) {
+          category.image = imageData
+        }
+      }
+    }
+
+    return categoriesWithMappedData.map(transformCategory)
   } catch (error) {
     console.error('Error in getCategories:', error)
     return []
+  }
+}
+
+/**
+ * Fetch services with pagination, filtering, and full transformations
+ */
+export async function getServicesPaginated(options: {
+  categoryId?: string
+  userId?: string
+  page?: number
+  limit?: number
+  search?: string
+}): Promise<{ services: Service[]; total: number; page: number; limit: number; totalPages: number }> {
+  try {
+    const supabase = await createClient()
+    const page = options.page || 1
+    const limit = options.limit || 12
+    const offset = (page - 1) * limit
+
+    // Build query with image joins using actual foreign key relationships from Supabase
+    let query = supabase
+      .from('services')
+      .select(`
+        *,
+        images!services_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
+        categories!services_category_id_fkey(*, images!categories_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)),
+        users!services_user_id_fkey(id, first_name, last_name, email, phone, location, avatar_image_id, created_at, updated_at)
+      `, { count: 'exact' })
+      .order('created_at', { ascending: false })
+
+    // Apply category filter
+    if (options.categoryId) {
+      query = query.eq('category_id', options.categoryId)
+    }
+
+    // Apply user filter
+    if (options.userId) {
+      query = query.eq('user_id', options.userId)
+    }
+
+    // Apply search filter
+    if (options.search && options.search.trim() !== '') {
+      query = query.or(`title.ilike.%${options.search}%,description.ilike.%${options.search}%,short_description.ilike.%${options.search}%`)
+    }
+
+    // Apply pagination
+    query = query.range(offset, offset + limit - 1)
+
+    const { data: servicesData, error: servicesError, count } = await query
+
+    if (servicesError) {
+      console.error('Error fetching services:', JSON.stringify(servicesError, null, 2))
+      console.error('Error details:', {
+        message: servicesError.message,
+        code: servicesError.code,
+        details: servicesError.details,
+        hint: servicesError.hint
+      })
+      return {
+        services: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+      }
+    }
+
+    if (!servicesData) {
+      console.error('No services data returned')
+      return {
+        services: [],
+        total: count || 0,
+        page,
+        limit,
+        totalPages: Math.ceil((count || 0) / limit),
+      }
+    }
+
+    // Map plural forms (images, categories, users) to singular (image, category, user) for transformService
+    const servicesWithMappedData = servicesData.map(service => {
+      // Handle images: check if images array exists and has items
+      let image = service.image
+      if (!image && service.images) {
+        if (Array.isArray(service.images) && service.images.length > 0) {
+          image = service.images[0]
+        } else if (!Array.isArray(service.images)) {
+          image = service.images
+        }
+      }
+
+      // Handle categories
+      let category = service.category
+      if (!category && service.categories) {
+        if (Array.isArray(service.categories) && service.categories.length > 0) {
+          category = service.categories[0]
+        } else if (!Array.isArray(service.categories)) {
+          category = service.categories
+        }
+      }
+
+      // Handle users
+      let user = service.user
+      if (!user && service.users) {
+        if (Array.isArray(service.users) && service.users.length > 0) {
+          user = service.users[0]
+        } else if (!Array.isArray(service.users)) {
+          user = service.users
+        }
+      }
+
+      return {
+        ...service,
+        image,
+        category,
+        user,
+      }
+    })
+
+    // Fetch avatar URLs for all users that have avatar_image_id but no avatar_url
+    const usersNeedingAvatars = servicesWithMappedData
+      .map(s => s.user)
+      .filter((u): u is any => u && u.avatar_image_id && !u.avatar_url)
+    
+    if (usersNeedingAvatars.length > 0) {
+      const avatarImageIds = [...new Set(usersNeedingAvatars.map(u => u.avatar_image_id))]
+      const { data: avatarImages } = await supabase
+        .from('images')
+        .select('id, url')
+        .in('id', avatarImageIds)
+      
+      if (avatarImages) {
+        const avatarMap = new Map(avatarImages.map(img => [img.id, img.url]))
+        // Update users with avatar URLs
+        servicesWithMappedData.forEach(service => {
+          if (service.user && service.user.avatar_image_id && !service.user.avatar_url) {
+            const avatarUrl = avatarMap.get(service.user.avatar_image_id)
+            if (avatarUrl) {
+              service.user.avatar_url = avatarUrl
+            }
+          }
+        })
+      }
+    }
+
+    // Transform services
+    const services = servicesWithMappedData.map(transformService)
+
+    // Fetch portfolio images for all services in parallel
+    const serviceIds = services.map(s => s.id)
+    if (serviceIds.length > 0) {
+      const { data: portfolioImagesData } = await supabase
+        .from('service_portfolio_images')
+        .select(`
+          service_id,
+          display_order,
+          images!service_portfolio_images_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        `)
+        .in('service_id', serviceIds)
+        .order('display_order', { ascending: true })
+
+      if (portfolioImagesData) {
+        // Group portfolio images by service_id
+        const portfolioMap = new Map<string, Image[]>()
+        for (const item of portfolioImagesData) {
+          if (!portfolioMap.has(item.service_id)) {
+            portfolioMap.set(item.service_id, [])
+          }
+          // Handle both image (singular) and images (plural) from PostgREST
+          const imageData = item.image || (Array.isArray(item.images) ? item.images[0] : item.images)
+          if (imageData) {
+            portfolioMap.get(item.service_id)!.push(transformImage(imageData))
+          }
+        }
+
+        // Assign portfolio images to services
+        for (const service of services) {
+          const portfolioImages = portfolioMap.get(service.id) || []
+          service.portfolio_images = portfolioImages
+          // For backward compatibility
+          service.portfolioImages = portfolioImages.map(img => img.url)
+        }
+      }
+    }
+
+    const total = count || 0
+    const totalPages = Math.ceil(total / limit)
+
+    return {
+      services,
+      total,
+      page,
+      limit,
+      totalPages,
+    }
+  } catch (error) {
+    console.error('Error in getServicesPaginated:', error)
+    return {
+      services: [],
+      total: 0,
+      page: options.page || 1,
+      limit: options.limit || 12,
+      totalPages: 0,
+    }
   }
 }
 
@@ -504,6 +981,11 @@ export async function getServicesByCategorySlug(
   try {
     const supabase = await createClient()
 
+    // If no slug provided, return all services
+    if (!slug || slug.trim() === '') {
+      return getServices()
+    }
+
     // First, get the category by slug
     const { data: categoryData, error: categoryError } = await supabase
       .from('categories')
@@ -512,7 +994,10 @@ export async function getServicesByCategorySlug(
       .single()
 
     if (categoryError || !categoryData) {
-      console.error('Error fetching category:', categoryError)
+      // PGRST116 means "not found" (0 rows) - this is expected, not an error
+      if (categoryError?.code !== 'PGRST116') {
+        console.error('Error fetching category:', categoryError)
+      }
       return []
     }
 
@@ -524,32 +1009,7 @@ export async function getServicesByCategorySlug(
   }
 }
 
-/**
- * Fetch all hosts
- */
-export async function getHosts(): Promise<Host[]> {
-  try {
-    const supabase = await createClient()
-
-    const { data: hostsData, error: hostsError } = await supabase
-      .from('hosts')
-      .select(`
-        *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
-      `)
-      .order('name', { ascending: true })
-
-    if (hostsError || !hostsData) {
-      console.error('Error fetching hosts:', hostsError)
-      return []
-    }
-
-    return hostsData.map(transformHost)
-  } catch (error) {
-    console.error('Error in getHosts:', error)
-    return []
-  }
-}
+// getHosts removed - use getUsers with role filter instead
 
 /**
  * Fetch service packages by service ID
@@ -564,7 +1024,7 @@ export async function getServicePackages(
       .from('service_packages')
       .select(`
         *,
-        image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        images!service_packages_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .eq('service_id', serviceId)
       .order('price', { ascending: true })
@@ -574,7 +1034,12 @@ export async function getServicePackages(
       return []
     }
 
-    return packagesData.map(transformServicePackage)
+    // Map images (plural) to image (singular) for transformServicePackage
+    const packagesWithImage = packagesData.map(pkg => ({
+      ...pkg,
+      image: pkg.image || (Array.isArray(pkg.images) ? pkg.images[0] : pkg.images)
+    }))
+    return packagesWithImage.map(transformServicePackage)
   } catch (error) {
     console.error('Error in getServicePackages:', error)
     return []
@@ -582,10 +1047,10 @@ export async function getServicePackages(
 }
 
 /**
- * Fetch qualifications by host ID
+ * Fetch qualifications by user ID (replaces host ID)
  */
 export async function getQualifications(
-  hostId: string
+  userId: string
 ): Promise<Qualification[]> {
   try {
     const supabase = await createClient()
@@ -594,7 +1059,7 @@ export async function getQualifications(
       await supabase
         .from('qualifications')
         .select('*')
-        .eq('host_id', hostId)
+        .eq('user_id', userId)
         .order('type', { ascending: true })
 
     if (qualificationsError || !qualificationsData) {
@@ -620,8 +1085,8 @@ export async function getReviews(serviceId: string): Promise<Review[]> {
       .from('reviews')
       .select(`
         *,
-        user:users(id, first_name, last_name, email, phone, location, created_at, updated_at),
-        author_avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        users!reviews_user_id_fkey(id, first_name, last_name, email, phone, location, created_at, updated_at),
+        images!reviews_author_avatar_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .eq('service_id', serviceId)
       .order('created_at', { ascending: false })
@@ -631,9 +1096,63 @@ export async function getReviews(serviceId: string): Promise<Review[]> {
       return []
     }
 
-    return reviewsData.map(transformReview)
+    // Map users/images (plural) to user/image (singular) for transformReview
+    const reviewsWithMappedData = reviewsData.map(review => ({
+      ...review,
+      user: review.user || (Array.isArray(review.users) ? review.users[0] : review.users),
+      author_avatar_image: review.author_avatar_image || (Array.isArray(review.images) ? review.images[0] : review.images)
+    }))
+    return reviewsWithMappedData.map(transformReview)
   } catch (error) {
     console.error('Error in getReviews:', error)
+    return []
+  }
+}
+
+/**
+ * Fetch all reviews for services belonging to a user
+ */
+export async function getUserServiceReviews(userId: string): Promise<Review[]> {
+  try {
+    const supabase = await createClient()
+
+    // First, get all service IDs for this user
+    const { data: servicesData, error: servicesError } = await supabase
+      .from('services')
+      .select('id')
+      .eq('user_id', userId)
+
+    if (servicesError || !servicesData || servicesData.length === 0) {
+      return []
+    }
+
+    const serviceIds = servicesData.map(s => s.id)
+
+    // Fetch all reviews for these services
+    const { data: reviewsData, error: reviewsError } = await supabase
+      .from('reviews')
+      .select(`
+        *,
+        users!reviews_user_id_fkey(id, first_name, last_name, email, phone, location, created_at, updated_at),
+        images!reviews_author_avatar_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+      `)
+      .in('service_id', serviceIds)
+      .order('created_at', { ascending: false })
+
+    if (reviewsError || !reviewsData) {
+      console.error('Error fetching user service reviews:', reviewsError)
+      return []
+    }
+
+    // Map users/images (plural) to user/image (singular) for transformReview
+    const reviewsWithMappedData = reviewsData.map(review => ({
+      ...review,
+      user: review.user || (Array.isArray(review.users) ? review.users[0] : review.users),
+      author_avatar_image: review.author_avatar_image || (Array.isArray(review.images) ? review.images[0] : review.images)
+    }))
+    return reviewsWithMappedData.map(transformReview)
+  } catch (error) {
+    console.error('Error in getUserServiceReviews:', error)
     return []
   }
 }

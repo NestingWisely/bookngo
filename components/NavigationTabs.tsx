@@ -17,7 +17,10 @@ export function NavigationTabs({ items, className }: NavigationTabsProps) {
   return (
     <div className={cn('flex border-r border-border', className)}>
       {items.map((item, index) => {
-        const isActive = item.active !== undefined ? item.active : pathname === item.href
+        // Use explicit active prop if provided, otherwise use pathname
+        const isActive = item.active !== undefined 
+          ? item.active 
+          : pathname === item.href
         const isFirst = index === 0
         const isLast = index === items.length - 1
 

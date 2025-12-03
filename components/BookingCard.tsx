@@ -99,7 +99,7 @@ export function BookingCard({
       {/* Customization Note */}
       {packages.length > 0 && (
         <p className="mt-4 text-xs text-center text-muted-foreground">
-          You can message {service.host?.name || 'the host'} to customize or make changes.
+          You can message {service.user?.first_name && service.user?.last_name ? `${service.user.first_name} ${service.user.last_name}` : service.user?.email || 'the service provider'} to customize or make changes.
         </p>
       )}
     </div>

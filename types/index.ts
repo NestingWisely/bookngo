@@ -15,18 +15,8 @@ export interface Category {
   updated_at?: string
 }
 
-// Host information
-export interface Host {
-  id: string
-  name: string
-  avatar_image_id?: string
-  avatar_image?: Image
-  avatar?: string // For backward compatibility during migration
-  role?: string
-  profileLink?: string
-  created_at?: string
-  updated_at?: string
-}
+// Host interface removed - use User instead
+// All host data is now stored in the users table
 
 // Service Package
 export interface ServicePackage {
@@ -50,7 +40,7 @@ export interface Qualification {
   title: string
   description: string
   icon?: string
-  host_id?: string
+  user_id?: string // Changed from host_id to user_id
   type?: 'experience' | 'highlight' | 'education'
   created_at?: string
   updated_at?: string
@@ -65,6 +55,7 @@ export interface Image {
   height?: number
   size_bytes?: number
   mime_type?: string
+  user_id?: string // Added for ownership tracking
   created_at?: string
   updated_at?: string
 }
@@ -75,8 +66,8 @@ export interface User {
   first_name: string
   last_name: string
   email: string
-  phone?: string
-  location?: string
+  avatar_url?: string
+  role?: 'admin' | 'user' | 'host'
   created_at?: string
   updated_at?: string
 }
@@ -85,8 +76,12 @@ export interface User {
 export interface Profile {
   id: string
   user_id: string
+  phone?: string
+  location?: string
   avatar_image_id?: string
   avatar_image?: Image
+  cover_image_id?: string
+  cover_image?: Image
   bio?: string
   role?: string
   profile_link?: string
@@ -106,8 +101,7 @@ export interface Review {
   date: string
   text: string
   service_id?: string
-  customer_id?: string // Deprecated - use user_id
-  user_id?: string
+  user_id?: string // Changed from customer_id - single source of truth
   user?: User
   host_reply?: string
   host_reply_date?: string
@@ -162,8 +156,8 @@ export interface Service {
   location?: string
   category_id?: string
   category?: Category
-  host_id?: string
-  host?: Host
+  user_id?: string // Changed from host_id - single source of truth
+  user?: User // Changed from host - use User instead
   serviceType?: string
   serviceLocation?: string
   cancellationPolicy?: CancellationPolicy

@@ -56,13 +56,41 @@ export async function PUT(
       )
     }
 
+    // Check authentication
+    const { createClient } = await import('@/lib/supabase/server')
+    const supabase = await createClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: 'Unauthorized - You must be logged in to update a service' },
+        { status: 401 }
+      )
+    }
+
+    // Check ownership - fetch the service to verify user owns it
+    const service = await getService(id)
+    if (!service) {
+      return NextResponse.json(
+        { error: 'Service not found' },
+        { status: 404 }
+      )
+    }
+
+    if (service.user_id !== user.id) {
+      return NextResponse.json(
+        { error: 'Forbidden - You do not have permission to update this service' },
+        { status: 403 }
+      )
+    }
+
     const body = await request.json()
 
     // Validate request body
     const validationResult = serviceUpdateSchema.safeParse(body)
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'Validation error', details: validationResult.error.errors },
+        { error: 'Validation error', details: validationResult.error.issues },
         { status: 400 }
       )
     }
@@ -75,16 +103,16 @@ export async function PUT(
       }
     }
 
-    const service = await updateService(id, updateData)
+    const updatedService = await updateService(id, updateData)
 
-    if (!service) {
+    if (!updatedService) {
       return NextResponse.json(
         { error: 'Failed to update service' },
         { status: 500 }
       )
     }
 
-    return NextResponse.json(service)
+    return NextResponse.json(updatedService)
   } catch (error: any) {
     console.error('Error in PUT /api/services/[id]:', error)
     return NextResponse.json(

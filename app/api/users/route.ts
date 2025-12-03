@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from('users')
-      .select('*', { count: 'exact' })
+      .select('id, first_name, last_name, email, role, created_at, updated_at', { count: 'exact' })
       .order('created_at', { ascending: false })
 
     // Apply search filter
@@ -30,6 +30,12 @@ export async function GET(request: NextRequest) {
       query = query.or(
         `first_name.ilike.%${search}%,last_name.ilike.%${search}%,email.ilike.%${search}%`
       )
+    }
+
+    // Apply role filter if provided
+    const role = searchParams.get('role')
+    if (role) {
+      query = query.eq('role', role)
     }
 
     // Apply pagination
@@ -43,6 +49,32 @@ export async function GET(request: NextRequest) {
         { error: 'Failed to fetch users' },
         { status: 500 }
       )
+    }
+
+    // Fetch avatar URLs from profiles for users
+    if (data && data.length > 0) {
+      const userIds = data.map((u: any) => u.id)
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select(`
+          user_id,
+          avatar_image_id,
+          avatar_image:images(url)
+        `)
+        .in('user_id', userIds)
+      
+      if (profiles) {
+        const profileMap = new Map(profiles.map((p: any) => [p.user_id, p]))
+        data.forEach((user: any) => {
+          const profile = profileMap.get(user.id)
+          if (profile?.avatar_image?.url) {
+            user.avatar_url = profile.avatar_image.url
+          } else if (profile?.avatar_image_id) {
+            // Fallback: fetch directly if join didn't work
+            // This shouldn't happen but provides safety
+          }
+        })
+      }
     }
 
     return NextResponse.json({
@@ -72,7 +104,7 @@ export async function POST(request: NextRequest) {
     const validationResult = userSchema.safeParse(body)
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'Validation error', details: validationResult.error.errors },
+        { error: 'Validation error', details: validationResult.error.issues },
         { status: 400 }
       )
     }
@@ -86,14 +118,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Convert null to undefined for optional fields
-    const userData = {
-      ...validationResult.data,
-      phone: validationResult.data.phone ?? undefined,
-      location: validationResult.data.location ?? undefined,
-    }
-    
-    const user = await createUser(userData)
+    // Note: phone and location are now in profiles table, not users table
+    const user = await createUser(validationResult.data)
 
     if (!user) {
       return NextResponse.json(

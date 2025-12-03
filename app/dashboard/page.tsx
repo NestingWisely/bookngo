@@ -1,11 +1,43 @@
+'use client'
+
+import * as React from 'react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import Link from 'next/link'
 import { Users, Package, Star, TrendingUp } from 'lucide-react'
+import { useRequireAuth } from '@/lib/auth'
 
 export default function DashboardPage() {
+  useRequireAuth()
+  const [stats, setStats] = React.useState({
+    listings: 0,
+    reviews: 0,
+    bookings: 0,
+    averageRating: null as number | null,
+  })
+  const [isLoading, setIsLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    fetchStats()
+  }, [])
+
+  const fetchStats = async () => {
+    setIsLoading(true)
+    try {
+      const response = await fetch('/api/stats/dashboard')
+      if (response.ok) {
+        const data = await response.json()
+        setStats(data)
+      }
+    } catch (error) {
+      console.error('Error fetching stats:', error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
   return (
     <main className="min-h-screen flex flex-col bg-background">
       <Header
@@ -40,7 +72,11 @@ export default function DashboardPage() {
                 <Package className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">0</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">{stats.listings}</div>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Active services
                 </p>
@@ -53,7 +89,11 @@ export default function DashboardPage() {
                 <Star className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">0</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">{stats.reviews}</div>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Total reviews received
                 </p>
@@ -66,7 +106,11 @@ export default function DashboardPage() {
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">0</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">{stats.bookings}</div>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Total bookings
                 </p>
@@ -79,7 +123,13 @@ export default function DashboardPage() {
                 <Star className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">—</div>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">
+                    {stats.averageRating ? stats.averageRating.toFixed(1) : '—'}
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Average rating
                 </p>

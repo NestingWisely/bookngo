@@ -4,13 +4,13 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ServicePackage } from '@/components/ServicePackage'
 import { PackageModal } from '@/components/service-detail'
-import { type ServicePackage as ServicePackageType, type Host, type Service } from '@/types'
+import { type ServicePackage as ServicePackageType, type User, type Service } from '@/types'
 
 interface BookingPageClientProps {
   service: Service
   packages: ServicePackageType[]
   selectedPackage: ServicePackageType
-  host?: Host
+  host?: User
 }
 
 export function BookingPageClient({
@@ -71,7 +71,7 @@ export function BookingPageClient({
         onOpenChange={setModalOpen}
         onPackageSelect={handleModalPackageSelect}
         onPackageView={handleModalPackageView}
-        host={host || service.host}
+        user={host || service.user}
         serviceTitle={service.title}
       />
     </>

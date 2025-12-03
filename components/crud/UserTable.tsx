@@ -52,9 +52,8 @@ export function UserTable({
       {
         accessorKey: 'phone',
         header: 'Phone',
-        cell: ({ row }) => {
-          const phone = row.original.phone
-          return phone || <span className="text-muted-foreground">—</span>
+        cell: () => {
+          return <span className="text-muted-foreground">—</span> // Phone is not available on User type
         },
       },
       {

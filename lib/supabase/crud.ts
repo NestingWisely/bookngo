@@ -5,11 +5,10 @@
 
 import { createAdminClient } from './admin'
 import { createClient } from './server'
-import { getService, getHosts, getServicePackages } from './queries'
+import { getService, getServicePackages } from './queries'
 import {
   type Service,
   type Category,
-  type Host,
   type ServicePackage,
   type Qualification,
   type Review,
@@ -19,216 +18,9 @@ import {
 } from '@/types'
 
 // ============================================================================
-// HOST CRUD OPERATIONS
+// HOST CRUD OPERATIONS REMOVED
+// Use User CRUD operations instead - hosts table has been removed
 // ============================================================================
-
-/**
- * Create a new host
- */
-export async function createHost(
-  host: Omit<Host, 'id' | 'created_at' | 'updated_at'>
-): Promise<Host | null> {
-  try {
-    const supabase = await createClient()
-
-    // If avatar URL is provided, create or get image
-    let avatarImageId: string | undefined = host.avatar_image_id
-    if (host.avatar && !avatarImageId) {
-      const avatarImage = await createOrGetImage({ url: host.avatar })
-      avatarImageId = avatarImage?.id
-    }
-
-    const { data, error } = await supabase
-      .from('hosts')
-      .insert({
-        name: host.name,
-        avatar_image_id: avatarImageId,
-        avatar: host.avatar, // Keep for backward compatibility during migration
-        role: host.role,
-        profile_link: host.profileLink,
-      })
-      .select(`
-        *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
-      `)
-      .single()
-
-    if (error || !data) {
-      console.error('Error creating host:', error)
-      return null
-    }
-
-    return {
-      id: data.id,
-      name: data.name,
-      avatar_image_id: data.avatar_image_id,
-      avatar_image: data.avatar_image
-        ? {
-            id: data.avatar_image.id,
-            url: data.avatar_image.url,
-            alt_text: data.avatar_image.alt_text,
-            width: data.avatar_image.width,
-            height: data.avatar_image.height,
-            size_bytes: data.avatar_image.size_bytes,
-            mime_type: data.avatar_image.mime_type,
-            created_at: data.avatar_image.created_at,
-            updated_at: data.avatar_image.updated_at,
-          }
-        : undefined,
-      avatar: data.avatar_image?.url || data.avatar, // For backward compatibility
-      role: data.role,
-      profileLink: data.profile_link,
-      created_at: data.created_at,
-      updated_at: data.updated_at,
-    }
-  } catch (error) {
-    console.error('Error in createHost:', error)
-    return null
-  }
-}
-
-/**
- * Update a host
- */
-export async function updateHost(
-  id: string,
-  updates: Partial<Omit<Host, 'id' | 'created_at' | 'updated_at'>>
-): Promise<Host | null> {
-  try {
-    const supabase = await createClient()
-
-    const updateData: any = {}
-    if (updates.name !== undefined) updateData.name = updates.name
-    if (updates.role !== undefined) updateData.role = updates.role
-    if (updates.profileLink !== undefined)
-      updateData.profile_link = updates.profileLink
-
-    // Handle avatar_image_id
-    if (updates.avatar_image_id !== undefined) {
-      updateData.avatar_image_id = updates.avatar_image_id
-    } else if (updates.avatar && !updates.avatar_image_id) {
-      // If avatar URL is provided but not avatar_image_id, create or get image
-      const avatarImage = await createOrGetImage({ url: updates.avatar })
-      updateData.avatar_image_id = avatarImage?.id
-      updateData.avatar = updates.avatar // Keep for backward compatibility
-    } else if (updates.avatar !== undefined) {
-      updateData.avatar = updates.avatar // Keep for backward compatibility
-    }
-
-    const { data, error } = await supabase
-      .from('hosts')
-      .update(updateData)
-      .eq('id', id)
-      .select(`
-        *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
-      `)
-      .single()
-
-    if (error || !data) {
-      console.error('Error updating host:', error)
-      return null
-    }
-
-    return {
-      id: data.id,
-      name: data.name,
-      avatar_image_id: data.avatar_image_id,
-      avatar_image: data.avatar_image
-        ? {
-            id: data.avatar_image.id,
-            url: data.avatar_image.url,
-            alt_text: data.avatar_image.alt_text,
-            width: data.avatar_image.width,
-            height: data.avatar_image.height,
-            size_bytes: data.avatar_image.size_bytes,
-            mime_type: data.avatar_image.mime_type,
-            created_at: data.avatar_image.created_at,
-            updated_at: data.avatar_image.updated_at,
-          }
-        : undefined,
-      avatar: data.avatar_image?.url || data.avatar, // For backward compatibility
-      role: data.role,
-      profileLink: data.profile_link,
-      created_at: data.created_at,
-      updated_at: data.updated_at,
-    }
-  } catch (error) {
-    console.error('Error in updateHost:', error)
-    return null
-  }
-}
-
-/**
- * Delete a host
- */
-export async function deleteHost(id: string): Promise<boolean> {
-  try {
-    const supabase = await createClient()
-
-    const { error } = await supabase.from('hosts').delete().eq('id', id)
-
-    if (error) {
-      console.error('Error deleting host:', error)
-      return false
-    }
-
-    return true
-  } catch (error) {
-    console.error('Error in deleteHost:', error)
-    return false
-  }
-}
-
-/**
- * Get a host by ID
- */
-export async function getHost(id: string): Promise<Host | null> {
-  try {
-    const supabase = await createClient()
-
-    const { data, error } = await supabase
-      .from('hosts')
-      .select(`
-        *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
-      `)
-      .eq('id', id)
-      .single()
-
-    if (error || !data) {
-      console.error('Error fetching host:', error)
-      return null
-    }
-
-    return {
-      id: data.id,
-      name: data.name,
-      avatar_image_id: data.avatar_image_id,
-      avatar_image: data.avatar_image
-        ? {
-            id: data.avatar_image.id,
-            url: data.avatar_image.url,
-            alt_text: data.avatar_image.alt_text,
-            width: data.avatar_image.width,
-            height: data.avatar_image.height,
-            size_bytes: data.avatar_image.size_bytes,
-            mime_type: data.avatar_image.mime_type,
-            created_at: data.avatar_image.created_at,
-            updated_at: data.avatar_image.updated_at,
-          }
-        : undefined,
-      avatar: data.avatar_image?.url || data.avatar, // For backward compatibility
-      role: data.role,
-      profileLink: data.profile_link,
-      created_at: data.created_at,
-      updated_at: data.updated_at,
-    }
-  } catch (error) {
-    console.error('Error in getHost:', error)
-    return null
-  }
-}
 
 // ============================================================================
 // CATEGORY CRUD OPERATIONS
@@ -256,7 +48,6 @@ export async function createCategory(
         name: category.name,
         slug: category.slug,
         image_id: imageId,
-        image: category.image_url, // Keep for backward compatibility during migration
         count: category.count,
         status: category.status,
         description: category.description,
@@ -290,7 +81,7 @@ export async function createCategory(
             updated_at: data.image.updated_at,
           }
         : undefined,
-      image_url: data.image?.url || data.image, // For backward compatibility
+      image_url: data.image?.url || undefined,
       count: data.count,
       status: data.status,
       description: data.description,
@@ -342,7 +133,7 @@ export async function getCategory(id: string): Promise<Category | null> {
             updated_at: data.image.updated_at,
           }
         : undefined,
-      image_url: data.image?.url || data.image, // For backward compatibility
+      image_url: data.image?.url || undefined,
       count: data.count,
       status: data.status,
       description: data.description,
@@ -380,9 +171,6 @@ export async function updateCategory(
       // If image URL is provided but not image_id, create or get image
       const image = await createOrGetImage({ url: updates.image_url })
       updateData.image_id = image?.id
-      updateData.image = updates.image_url // Keep for backward compatibility
-    } else if (updates.image_url !== undefined) {
-      updateData.image = updates.image_url // Keep for backward compatibility
     }
 
     const { data, error } = await supabase
@@ -418,7 +206,7 @@ export async function updateCategory(
             updated_at: data.image.updated_at,
           }
         : undefined,
-      image_url: data.image?.url || data.image, // For backward compatibility
+      image_url: data.image?.url || undefined,
       count: data.count,
       status: data.status,
       description: data.description,
@@ -870,7 +658,7 @@ export async function createServicePackage(
             updated_at: data.image.updated_at,
           }
         : undefined,
-      image_url: data.image?.url || data.image, // For backward compatibility
+      image_url: data.image?.url || undefined,
       created_at: data.created_at,
       updated_at: data.updated_at,
     }
@@ -952,7 +740,7 @@ export async function updateServicePackage(
             updated_at: data.image.updated_at,
           }
         : undefined,
-      image_url: data.image?.url || data.image, // For backward compatibility
+      image_url: data.image?.url || undefined,
       created_at: data.created_at,
       updated_at: data.updated_at,
     }
@@ -1178,8 +966,6 @@ export async function createReview(
             first_name: data.user.first_name,
             last_name: data.user.last_name,
             email: data.user.email,
-            phone: data.user.phone,
-            location: data.user.location,
             created_at: data.user.created_at,
             updated_at: data.user.updated_at,
           }
@@ -1280,8 +1066,6 @@ export async function updateReview(
             first_name: data.user.first_name,
             last_name: data.user.last_name,
             email: data.user.email,
-            phone: data.user.phone,
-            location: data.user.location,
             created_at: data.user.created_at,
             updated_at: data.user.updated_at,
           }
@@ -1554,6 +1338,12 @@ export async function createUser(
   try {
     const supabase = await createClient()
 
+    // Check if user already exists
+    const existingUser = await getUser(user.id)
+    if (existingUser) {
+      return existingUser
+    }
+
     const { data, error } = await supabase
       .from('users')
       .insert({
@@ -1561,13 +1351,18 @@ export async function createUser(
         first_name: user.first_name,
         last_name: user.last_name,
         email: user.email,
-        phone: user.phone,
-        location: user.location,
       })
       .select()
       .single()
 
     if (error || !data) {
+      // If error is a unique constraint violation, try fetching the user
+      if (error?.code === '23505' || error?.message?.includes('duplicate')) {
+        const existingUser = await getUser(user.id)
+        if (existingUser) {
+          return existingUser
+        }
+      }
       console.error('Error creating user:', error)
       return null
     }
@@ -1577,8 +1372,6 @@ export async function createUser(
       first_name: data.first_name,
       last_name: data.last_name,
       email: data.email,
-      phone: data.phone,
-      location: data.location,
       created_at: data.created_at,
       updated_at: data.updated_at,
     }
@@ -1597,13 +1390,48 @@ export async function getUser(id: string): Promise<User | null> {
 
     const { data, error } = await supabase
       .from('users')
-      .select('*')
+      .select('id, first_name, last_name, email, role, created_at, updated_at')
       .eq('id', id)
       .single()
 
     if (error || !data) {
-      console.error('Error fetching user:', error)
+      // PGRST116 means "not found" (0 rows) - this is expected, not an error
+      if (error?.code !== 'PGRST116') {
+        console.error('Error fetching user:', error)
+      }
       return null
+    }
+
+    // Fetch avatar URL from profile if it exists
+    let avatar_url: string | undefined = undefined
+    try {
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select(`
+          avatar_image_id,
+          avatar_image:images(url)
+        `)
+        .eq('user_id', id)
+        .single()
+      
+      // PGRST116 means "not found" (0 rows) - this is expected if profile doesn't exist
+      if (!profileError || profileError.code === 'PGRST116') {
+        if (profile?.avatar_image?.url) {
+          avatar_url = profile.avatar_image.url
+        } else if (profile?.avatar_image_id) {
+          const { data: avatarImage } = await supabase
+            .from('images')
+            .select('url')
+            .eq('id', profile.avatar_image_id)
+            .single()
+          if (avatarImage) {
+            avatar_url = avatarImage.url
+          }
+        }
+      }
+    } catch (profileError) {
+      // Profile query failed, but that's okay - user might not have a profile yet
+      // Just continue without avatar_url
     }
 
     return {
@@ -1611,8 +1439,8 @@ export async function getUser(id: string): Promise<User | null> {
       first_name: data.first_name,
       last_name: data.last_name,
       email: data.email,
-      phone: data.phone,
-      location: data.location,
+      avatar_url,
+      role: data.role,
       created_at: data.created_at,
       updated_at: data.updated_at,
     }
@@ -1631,7 +1459,7 @@ export async function getUserByEmail(email: string): Promise<User | null> {
 
     const { data, error } = await supabase
       .from('users')
-      .select('*')
+      .select('id, first_name, last_name, email, role, created_at, updated_at')
       .eq('email', email)
       .single()
 
@@ -1639,13 +1467,37 @@ export async function getUserByEmail(email: string): Promise<User | null> {
       return null
     }
 
+    // Fetch avatar URL from profile if it exists
+    let avatar_url: string | undefined = undefined
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select(`
+        avatar_image_id,
+        avatar_image:images(url)
+      `)
+      .eq('user_id', data.id)
+      .single()
+    
+    if (profile?.avatar_image?.url) {
+      avatar_url = profile.avatar_image.url
+    } else if (profile?.avatar_image_id) {
+      const { data: avatarImage } = await supabase
+        .from('images')
+        .select('url')
+        .eq('id', profile.avatar_image_id)
+        .single()
+      if (avatarImage) {
+        avatar_url = avatarImage.url
+      }
+    }
+
     return {
       id: data.id,
       first_name: data.first_name,
       last_name: data.last_name,
       email: data.email,
-      phone: data.phone,
-      location: data.location,
+      avatar_url,
+      role: data.role,
       created_at: data.created_at,
       updated_at: data.updated_at,
     }
@@ -1683,13 +1535,39 @@ export async function updateUser(
       return null
     }
 
+    // Fetch avatar URL from profile if it exists
+    let avatar_url: string | undefined = undefined
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select(`
+        avatar_image_id,
+        avatar_image:images(url)
+      `)
+      .eq('user_id', id)
+      .single()
+    
+    if (profile?.avatar_image?.url) {
+      avatar_url = profile.avatar_image.url
+    } else if (profile?.avatar_image_id) {
+      const { data: avatarImage } = await supabase
+        .from('images')
+        .select('url')
+        .eq('id', profile.avatar_image_id)
+        .single()
+      if (avatarImage) {
+        avatar_url = avatarImage.url
+      }
+    }
+
     return {
       id: data.id,
       first_name: data.first_name,
       last_name: data.last_name,
       email: data.email,
+      avatar_url,
       phone: data.phone,
       location: data.location,
+      role: data.role,
       created_at: data.created_at,
       updated_at: data.updated_at,
     }
@@ -1738,13 +1616,15 @@ export async function createProfile(
       .insert({
         user_id: profile.user_id,
         avatar_image_id: profile.avatar_image_id,
+        cover_image_id: profile.cover_image_id,
         bio: profile.bio,
         role: profile.role,
         profile_link: profile.profile_link,
       })
       .select(`
         *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        avatar_image:images!profiles_avatar_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
+        cover_image:images!profiles_cover_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .single()
 
@@ -1770,6 +1650,20 @@ export async function createProfile(
             updated_at: data.avatar_image.updated_at,
           }
         : undefined,
+      cover_image_id: data.cover_image_id,
+      cover_image: data.cover_image
+        ? {
+            id: data.cover_image.id,
+            url: data.cover_image.url,
+            alt_text: data.cover_image.alt_text,
+            width: data.cover_image.width,
+            height: data.cover_image.height,
+            size_bytes: data.cover_image.size_bytes,
+            mime_type: data.cover_image.mime_type,
+            created_at: data.cover_image.created_at,
+            updated_at: data.cover_image.updated_at,
+          }
+        : undefined,
       bio: data.bio,
       role: data.role,
       profile_link: data.profile_link,
@@ -1793,7 +1687,8 @@ export async function getProfile(id: string): Promise<Profile | null> {
       .from('profiles')
       .select(`
         *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        avatar_image:images!profiles_avatar_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
+        cover_image:images!profiles_cover_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .eq('id', id)
       .single()
@@ -1820,6 +1715,20 @@ export async function getProfile(id: string): Promise<Profile | null> {
             updated_at: data.avatar_image.updated_at,
           }
         : undefined,
+      cover_image_id: data.cover_image_id,
+      cover_image: data.cover_image
+        ? {
+            id: data.cover_image.id,
+            url: data.cover_image.url,
+            alt_text: data.cover_image.alt_text,
+            width: data.cover_image.width,
+            height: data.cover_image.height,
+            size_bytes: data.cover_image.size_bytes,
+            mime_type: data.cover_image.mime_type,
+            created_at: data.cover_image.created_at,
+            updated_at: data.cover_image.updated_at,
+          }
+        : undefined,
       bio: data.bio,
       role: data.role,
       profile_link: data.profile_link,
@@ -1843,7 +1752,8 @@ export async function getProfileByUserId(userId: string): Promise<Profile | null
       .from('profiles')
       .select(`
         *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
+        avatar_image:images!profiles_avatar_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at),
+        cover_image:images!profiles_cover_image_id_fkey(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
       `)
       .eq('user_id', userId)
       .single()
@@ -1869,6 +1779,20 @@ export async function getProfileByUserId(userId: string): Promise<Profile | null
             updated_at: data.avatar_image.updated_at,
           }
         : undefined,
+      cover_image_id: data.cover_image_id,
+      cover_image: data.cover_image
+        ? {
+            id: data.cover_image.id,
+            url: data.cover_image.url,
+            alt_text: data.cover_image.alt_text,
+            width: data.cover_image.width,
+            height: data.cover_image.height,
+            size_bytes: data.cover_image.size_bytes,
+            mime_type: data.cover_image.mime_type,
+            created_at: data.cover_image.created_at,
+            updated_at: data.cover_image.updated_at,
+          }
+        : undefined,
       bio: data.bio,
       role: data.role,
       profile_link: data.profile_link,
@@ -1892,48 +1816,25 @@ export async function updateProfile(
 
     const updateData: any = {}
     if (updates.avatar_image_id !== undefined) updateData.avatar_image_id = updates.avatar_image_id
+    if (updates.cover_image_id !== undefined) updateData.cover_image_id = updates.cover_image_id
     if (updates.bio !== undefined) updateData.bio = updates.bio
     if (updates.role !== undefined) updateData.role = updates.role
     if (updates.profile_link !== undefined) updateData.profile_link = updates.profile_link
 
-    const { data, error } = await supabase
+    // Perform the update without select to avoid join issues
+    const { error: updateError } = await supabase
       .from('profiles')
       .update(updateData)
       .eq('id', id)
-      .select(`
-        *,
-        avatar_image:images(id, url, alt_text, width, height, size_bytes, mime_type, created_at, updated_at)
-      `)
-      .single()
 
-    if (error || !data) {
-      console.error('Error updating profile:', error)
+    if (updateError) {
+      console.error('Error updating profile:', updateError)
       return null
     }
 
-    return {
-      id: data.id,
-      user_id: data.user_id,
-      avatar_image_id: data.avatar_image_id,
-      avatar_image: data.avatar_image
-        ? {
-            id: data.avatar_image.id,
-            url: data.avatar_image.url,
-            alt_text: data.avatar_image.alt_text,
-            width: data.avatar_image.width,
-            height: data.avatar_image.height,
-            size_bytes: data.avatar_image.size_bytes,
-            mime_type: data.avatar_image.mime_type,
-            created_at: data.avatar_image.created_at,
-            updated_at: data.avatar_image.updated_at,
-          }
-        : undefined,
-      bio: data.bio,
-      role: data.role,
-      profile_link: data.profile_link,
-      created_at: data.created_at,
-      updated_at: data.updated_at,
-    }
+    // Fetch the updated profile separately to avoid issues with foreign key joins
+    // This approach is more resilient when avatar_image_id or cover_image_id is null
+    return getProfile(id)
   } catch (error) {
     console.error('Error in updateProfile:', error)
     return null

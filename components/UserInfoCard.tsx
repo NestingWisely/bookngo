@@ -1,15 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { type Host } from '@/types'
+import { type User } from '@/types'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
 export interface UserInfoCardProps {
   /**
-   * Host/service provider information
+   * User/service provider information (replaces host)
    */
-  host?: Host
+  user?: User
   /**
    * Optional title to display below the user info (e.g., service title)
    */
@@ -50,7 +50,7 @@ export interface UserInfoCardProps {
  * @example
  * ```tsx
  * <UserInfoCard
- *   host={host}
+ *   user={user}
  *   title="Service Title"
  *   avatarSize="md"
  *   showRole={true}
@@ -58,7 +58,7 @@ export interface UserInfoCardProps {
  * ```
  */
 export function UserInfoCard({
-  host,
+  user,
   title,
   avatarSize = 'md',
   showRole = true,
@@ -67,14 +67,11 @@ export function UserInfoCard({
   padding = 'md',
   showBorder = false,
 }: UserInfoCardProps) {
-  const getHostInitials = (name?: string) => {
-    if (!name) return 'H'
-    return name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2)
+  const getUserInitials = (firstName?: string, lastName?: string) => {
+    if (!firstName && !lastName) return 'U'
+    const first = firstName?.[0] || ''
+    const last = lastName?.[0] || ''
+    return (first + last).toUpperCase().slice(0, 2)
   }
 
   const avatarSizes = {
@@ -96,13 +93,13 @@ export function UserInfoCard({
     lg: 'p-6 sm:p-8',
   }
 
-  if (!host && !title) {
+  if (!user && !title) {
     return null
   }
 
-  const avatarUrl = host?.avatar || host?.avatar_image?.url
-  const hostName = host?.name || 'Host'
-  const hostRole = host?.role
+  const avatarUrl = user?.avatar_url
+  const userName = user ? `${user.first_name} ${user.last_name}`.trim() : 'User'
+  const userRole = user?.role
 
   const content = (
     <div
@@ -113,18 +110,18 @@ export function UserInfoCard({
         className
       )}
     >
-      {host && (
+      {user && (
         <div className={cn("flex items-center gap-3", title && "mb-3")}>
-          {clickable && host.profileLink ? (
+          {clickable && user.id ? (
             <Link
-              href={host.profileLink}
+              href={`/users/${user.id}`}
               className="flex items-center gap-3 hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg"
-              aria-label={`View ${hostName} profile`}
+              aria-label={`View ${userName} profile`}
             >
               {avatarUrl ? (
                 <Avatar className={cn(avatarSizes[avatarSize])}>
-                  <AvatarImage src={avatarUrl} alt={hostName} />
-                  <AvatarFallback>{getHostInitials(host.name)}</AvatarFallback>
+                  <AvatarImage src={avatarUrl} alt={userName} />
+                  <AvatarFallback>{getUserInitials(user.first_name, user.last_name)}</AvatarFallback>
                 </Avatar>
               ) : (
                 <div
@@ -141,7 +138,7 @@ export function UserInfoCard({
                       avatarSize === 'lg' && 'text-xl'
                     )}
                   >
-                    {getHostInitials(host.name)}
+                    {getUserInitials(user.first_name, user.last_name)}
                   </span>
                 </div>
               )}
@@ -152,9 +149,9 @@ export function UserInfoCard({
                     textSizes[avatarSize]
                   )}
                 >
-                  {hostName}
+                  {userName}
                 </p>
-                {showRole && hostRole && (
+                {showRole && userRole && (
                   <p
                     className={cn(
                       'text-muted-foreground truncate',
@@ -163,7 +160,7 @@ export function UserInfoCard({
                       avatarSize === 'lg' && 'text-sm'
                     )}
                   >
-                    {hostRole}
+                    {userRole}
                   </p>
                 )}
               </div>
@@ -172,8 +169,8 @@ export function UserInfoCard({
             <>
               {avatarUrl ? (
                 <Avatar className={cn(avatarSizes[avatarSize])}>
-                  <AvatarImage src={avatarUrl} alt={hostName} />
-                  <AvatarFallback>{getHostInitials(host.name)}</AvatarFallback>
+                  <AvatarImage src={avatarUrl} alt={userName} />
+                  <AvatarFallback>{getUserInitials(user.first_name, user.last_name)}</AvatarFallback>
                 </Avatar>
               ) : (
                 <div
@@ -190,7 +187,7 @@ export function UserInfoCard({
                       avatarSize === 'lg' && 'text-xl'
                     )}
                   >
-                    {getHostInitials(host.name)}
+                    {getUserInitials(user.first_name, user.last_name)}
                   </span>
                 </div>
               )}
@@ -201,9 +198,9 @@ export function UserInfoCard({
                     textSizes[avatarSize]
                   )}
                 >
-                  {hostName}
+                  {userName}
                 </p>
-                {showRole && hostRole && (
+                {showRole && userRole && (
                   <p
                     className={cn(
                       'text-muted-foreground truncate',
@@ -212,7 +209,7 @@ export function UserInfoCard({
                       avatarSize === 'lg' && 'text-sm'
                     )}
                   >
-                    {hostRole}
+                    {userRole}
                   </p>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ServiceDetailHeaderClient } from '@/components/service-detail/ServiceDetailHeaderClient'
+import { ServiceCoverHeader } from '@/components/service-detail/ServiceCoverHeader'
 import { ServicePackageSelector } from '@/components/service-detail'
 import { Qualifications } from '@/components/Qualifications'
 import { Portfolio } from '@/components/Portfolio'
@@ -9,10 +10,12 @@ import { Location } from '@/components/Location'
 import { ThingsToKnow } from '@/components/ThingsToKnow'
 import { VettedBadge } from '@/components/VettedBadge'
 import { ServiceBookingCardClient, SelectedPackageProvider } from '@/components/service-detail'
-import { type Service, type Host, type NavigationItem } from '@/types'
+import { ServiceDetailPageClient } from './ServiceDetailPageClient'
+import { UserInfoCard } from '@/components/UserInfoCard'
+import Link from 'next/link'
+import { type Service, type User, type NavigationItem } from '@/types'
 import { getService } from '@/lib/supabase/queries'
 import { getReviews } from '@/lib/supabase/queries'
-import Image from 'next/image'
 
 interface ServiceDetailsPageProps {
   params: Promise<{
@@ -90,33 +93,26 @@ export default async function ServiceDetailsPage({
           <div className="grid grid-cols-1 lg:grid-cols-[344px_1fr] gap-0 lg:gap-[59px]">
             {/* Left Column - Cover Image + Header + Reserve Button (sticky at bottom) */}
             <div className="lg:sticky lg:top-[80px] lg:self-start lg:h-[calc(100vh-80px)] lg:flex lg:flex-col space-y-0">
-              {/* Cover Image - At the very top */}
-              {(service.image?.url || service.image_url) && (
-                <div className="mb-0 w-full overflow-hidden rounded-lg flex-shrink-0">
-                  <button
-                    type="button"
-                    className="w-full aspect-[16/9] relative overflow-hidden rounded-lg hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    aria-label="View service cover image"
-                  >
-                    <Image
-                      src={service.image?.url || service.image_url || ''}
-                      alt={service.image?.alt_text || service.title || 'Service cover image'}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 1024px) 100vw, 344px"
-                      priority
-                    />
-                  </button>
-                </div>
-              )}
+              {/* Cover Image + User Info + Title */}
+              <div className="mb-0 flex-shrink-0 space-y-4">
+                <ServiceCoverHeader
+                  service={service}
+                  user={service.user}
+                  showUserInfo={true}
+                  avatarSize="md"
+                  clickable={true}
+                />
+              </div>
 
-              {/* Header */}
-              <div className="mb-0 flex-shrink-0">
+              {/* Additional Header Info (Rating, Reviews, Location) */}
+              <div className="mb-0 flex-shrink-0 pt-4">
                 <ServiceDetailHeaderClient
                   service={service}
-                  host={service.host}
+                  user={service.user}
                   isSaved={service.isSaved}
                   reviews={reviews}
+                  showUserInfo={false}
+                  showTitle={false}
                 />
               </div>
 
@@ -124,31 +120,64 @@ export default async function ServiceDetailsPage({
               <div className="mt-auto pt-6 flex-shrink-0">
                 <ServiceBookingCardClient
                   service={service}
-                  host={service.host}
+                  user={service.user}
                 />
               </div>
             </div>
 
             {/* Right Column - All Content Sections */}
             <div className="py-8 lg:py-8 space-y-[48px]">
+              {/* Editable Service Detail - Only visible to owner */}
+              <ServiceDetailPageClient service={service} />
+
               {/* Service Packages - List View */}
               {service.packages && service.packages.length > 0 && (
                 <div>
                   <ServicePackageSelector
                     packages={service.packages}
-                    host={service.host}
+                    user={service.user}
                     serviceTitle={service.title}
                   />
                   <p className="mt-4 text-sm text-muted-foreground">
-                    You can message {service.host?.name || 'the host'} to customize or make changes.
+                    You can message {service.user ? `${service.user.first_name} ${service.user.last_name}`.trim() : 'the service provider'} to customize or make changes.
                   </p>
                 </div>
+              )}
+
+              {/* Service Provider Info - Always shown in right column */}
+              {service.user && (
+                <section className="space-y-4">
+                  <h2 className="text-[22px] font-semibold leading-[26px] text-foreground">
+                    Meet your service provider
+                  </h2>
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between">
+                      <UserInfoCard
+                        user={service.user}
+                        avatarSize="lg"
+                        showRole={false}
+                        clickable={true}
+                        padding="none"
+                        showBorder={false}
+                        className="mb-0"
+                      />
+                      {service.user.id && (
+                        <Link
+                          href={`/users/${service.user.id}`}
+                          className="text-sm text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded"
+                        >
+                          Go to full profile
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </section>
               )}
 
               {/* Qualifications */}
               {service.qualifications && service.qualifications.length > 0 && (
                 <Qualifications
-                  host={service.host}
+                  user={service.user}
                   qualifications={service.qualifications}
                 />
               )}

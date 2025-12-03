@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRequireAdmin } from '@/lib/auth'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Card, CardContent } from '@/components/ui/card'
@@ -22,6 +23,7 @@ import Link from 'next/link'
 import { format } from 'date-fns'
 
 export default function AdminListingsPage() {
+  useRequireAdmin()
   const [listings, setListings] = useState<Service[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
@@ -34,11 +36,11 @@ export default function AdminListingsPage() {
   const fetchListings = async () => {
     setIsLoading(true)
     try {
-      const response = await fetch('/api/services')
+      const response = await fetch('/api/services?limit=100')
       const data = await response.json()
       
       if (response.ok) {
-        setListings(data || [])
+        setListings(data.services || data || [])
       } else {
         toast.error('Failed to fetch listings')
       }
@@ -87,11 +89,14 @@ export default function AdminListingsPage() {
       ),
     },
     {
-      accessorKey: 'host',
+      accessorKey: 'user',
       header: 'Host',
       cell: ({ row }) => {
-        const host = row.original.host
-        return host?.name || '—'
+        const user = row.original.user
+        if (user?.first_name && user?.last_name) {
+          return `${user.first_name} ${user.last_name}`
+        }
+        return user?.email || '—'
       },
     },
     {

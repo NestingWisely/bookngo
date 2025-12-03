@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { UserInfoCard } from '@/components/UserInfoCard'
-import { type Service, type Host } from '@/types'
+import { type Service, type User } from '@/types'
 import { cn } from '@/lib/utils'
 
 export interface ServiceCoverHeaderProps {
@@ -9,9 +9,9 @@ export interface ServiceCoverHeaderProps {
    */
   service: Service
   /**
-   * Host/service provider information
+   * User/service provider information (replaces host)
    */
-  host?: Host
+  user?: User
   /**
    * Custom className for the container
    */
@@ -54,7 +54,7 @@ export interface ServiceCoverHeaderProps {
  * ```tsx
  * <ServiceCoverHeader
  *   service={service}
- *   host={service.host}
+ *   user={service.user}
  *   showUserInfo={true}
  *   avatarSize="md"
  * />
@@ -62,7 +62,7 @@ export interface ServiceCoverHeaderProps {
  */
 export function ServiceCoverHeader({
   service,
-  host,
+  user,
   className,
   imageClassName,
   titleClassName,
@@ -70,7 +70,7 @@ export function ServiceCoverHeader({
   avatarSize = 'md',
   clickable = true,
 }: ServiceCoverHeaderProps) {
-  const displayHost = host || service.host
+  const displayUser = user || service.user
 
   return (
     <div className={cn('space-y-4', className)}>
@@ -95,9 +95,9 @@ export function ServiceCoverHeader({
       )}
 
       {/* User Info Card */}
-      {showUserInfo && displayHost && (
+      {showUserInfo && displayUser && (
         <UserInfoCard
-          host={displayHost}
+          user={displayUser}
           avatarSize={avatarSize}
           showRole={false}
           clickable={clickable}

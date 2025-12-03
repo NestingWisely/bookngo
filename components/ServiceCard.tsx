@@ -1,5 +1,6 @@
 'use client'
 
+import * as React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Heart } from 'lucide-react'
@@ -15,6 +16,11 @@ interface ServiceCardProps {
   showRating?: boolean
   href?: string
   className?: string
+  /**
+   * Optional slot for rendering content in the top-right corner of the image
+   * This allows for custom actions buttons, menus, etc.
+   */
+  topRightSlot?: React.ReactNode
 }
 
 export function ServiceCard({
@@ -26,45 +32,52 @@ export function ServiceCard({
   showRating = true,
   href,
   className,
+  topRightSlot,
 }: ServiceCardProps) {
-  const defaultWidth = cardConfig?.width || 182.55
-  const defaultHeight = cardConfig?.height || 215.41
-  const borderRadius = cardConfig?.borderRadius || 20
-  const imageHeight = typeof defaultHeight === 'number' 
-    ? Math.floor(defaultHeight * 0.85) 
-    : '85%'
+  const borderRadius = cardConfig?.borderRadius || 12
 
   const cardContent = (
     <div
       className={cn(
-        'relative overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 group',
+        'relative w-full flex flex-col overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 group bg-card rounded-lg shadow-sm',
         className
       )}
       style={{
-        width: typeof defaultWidth === 'number' ? `${defaultWidth}px` : defaultWidth,
-        minHeight: typeof defaultHeight === 'number' ? `${defaultHeight}px` : defaultHeight,
         borderRadius: typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius,
       }}
       onClick={() => onServiceClick?.(service)}
     >
-      {/* Service Image */}
+      {/* Service Image - 16:9 Aspect Ratio */}
       <div
-        className="relative w-full overflow-hidden"
+        className="relative w-full overflow-hidden bg-muted"
         style={{
-          height: typeof imageHeight === 'number' ? `${imageHeight}px` : imageHeight,
+          aspectRatio: '16 / 9',
           borderTopLeftRadius: typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius,
           borderTopRightRadius: typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius,
         }}
       >
-        <Image
-          src={service.image_url || service.image?.url || '/placeholder.png'}
-          alt={service.title}
-          fill
-          className="object-cover group-hover:scale-110 transition-transform duration-300"
-          sizes={`${defaultWidth}px`}
-        />
+        {service.image?.url || service.image_url ? (
+          <Image
+            src={service.image?.url || service.image_url || ''}
+            alt={service.title}
+            fill
+            className="object-cover group-hover:scale-110 transition-transform duration-300"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+          />
+        ) : (
+          <div className="w-full h-full bg-muted flex items-center justify-center">
+            <span className="text-muted-foreground text-sm">No image</span>
+          </div>
+        )}
+        {/* Top Right Slot (for actions, etc.) */}
+        {topRightSlot && (
+          <div className="absolute top-2 right-2 z-20">
+            {topRightSlot}
+          </div>
+        )}
+        
         {/* Wishlist Button */}
-        {showWishlist && (
+        {showWishlist && !topRightSlot && (
           <button
             type="button"
             className="absolute top-2 right-2 h-8 w-8 rounded-full bg-background/90 hover:bg-background shadow-sm opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10 border border-border"
@@ -80,12 +93,12 @@ export function ServiceCard({
       </div>
 
       {/* Service Info */}
-      <div className="p-3 bg-card">
-        <h3 className="font-semibold text-sm text-card-foreground mb-1 line-clamp-2">
+      <div className="p-4 flex flex-col">
+        <h3 className="font-semibold text-base text-card-foreground mb-2 line-clamp-2 h-12">
           {service.title}
         </h3>
-        <div className="flex items-center gap-1 mb-1">
-          <span className="text-sm font-semibold text-card-foreground">
+        <div className="flex items-center gap-1 mb-2">
+          <span className="text-base font-semibold text-card-foreground">
             From ${service.price}
           </span>
           <span className="text-sm text-muted-foreground">/ {service.priceUnit}</span>

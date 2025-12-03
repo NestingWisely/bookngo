@@ -2,16 +2,16 @@
 
 import { ServiceBookingCard } from './ServiceBookingCard'
 import { useSelectedPackage } from './ServiceDetailPageClient'
-import { type Service, type Host } from '@/types'
+import { type Service, type User } from '@/types'
 
 export interface ServiceBookingCardClientProps {
   service: Service
-  host?: Host
+  user?: User
 }
 
 export function ServiceBookingCardClient({
   service,
-  host,
+  user,
 }: ServiceBookingCardClientProps) {
   const { selectedPackage } = useSelectedPackage()
 

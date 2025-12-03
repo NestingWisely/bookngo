@@ -3,15 +3,17 @@
 import { useState } from 'react'
 import { ServiceDetailHeader } from './ServiceDetailHeader'
 import { ReviewsModal } from '@/components/reviews/ReviewsModal'
-import { type Service, type Host, type Review } from '@/types'
+import { type Service, type User, type Review } from '@/types'
 
 export interface ServiceDetailHeaderClientProps {
   service: Service
-  host?: Host
+  user?: User
   isSaved?: boolean
   reviews?: Review[]
   onShare?: () => void
   onSave?: () => void
+  showUserInfo?: boolean
+  showTitle?: boolean
   className?: string
 }
 
@@ -20,11 +22,13 @@ export interface ServiceDetailHeaderClientProps {
  */
 export function ServiceDetailHeaderClient({
   service,
-  host,
+  user,
   isSaved,
   reviews = [],
   onShare,
   onSave,
+  showUserInfo = true,
+  showTitle = true,
   className,
 }: ServiceDetailHeaderClientProps) {
   const [isReviewsModalOpen, setIsReviewsModalOpen] = useState(false)
@@ -68,11 +72,13 @@ export function ServiceDetailHeaderClient({
     <>
       <ServiceDetailHeader
         service={service}
-        host={host}
+        user={user}
         isSaved={isSaved}
         onShare={handleShare}
         onSave={onSave}
         onReviewsClick={handleReviewsClick}
+        showUserInfo={showUserInfo}
+        showTitle={showTitle}
         className={className}
       />
       {reviews.length > 0 && (

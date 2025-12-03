@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Share2, Heart } from 'lucide-react'
-import { type Service, type Host } from '@/types'
+import { type Service, type User } from '@/types'
 import { Button } from '@/components/ui/button'
 import { StarRating } from '@/components/reviews'
 import { UserInfoCard } from '@/components/UserInfoCard'
@@ -14,9 +14,9 @@ export interface ServiceDetailHeaderProps {
    */
   service: Service
   /**
-   * The host data
+   * The user/service provider data (replaces host)
    */
-  host?: Host
+  user?: User
   /**
    * Callback when share button is clicked
    */
@@ -33,6 +33,16 @@ export interface ServiceDetailHeaderProps {
    * Whether the service is saved to wishlist
    */
   isSaved?: boolean
+  /**
+   * Whether to show user info (if already shown in ServiceCoverHeader, set to false)
+   * @default true
+   */
+  showUserInfo?: boolean
+  /**
+   * Whether to show title (if already shown in ServiceCoverHeader, set to false)
+   * @default true
+   */
+  showTitle?: boolean
   /**
    * Additional CSS classes
    */
@@ -56,63 +66,79 @@ export interface ServiceDetailHeaderProps {
  */
 export function ServiceDetailHeader({
   service,
-  host,
+  user,
   onShare,
   onSave,
   onReviewsClick,
   isSaved = false,
+  showUserInfo = true,
+  showTitle = true,
   className,
 }: ServiceDetailHeaderProps) {
+  const displayUser = user || service.user
+  
   return (
     <div className={cn('space-y-4', className)}>
-      {/* Host Info and Actions */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          {host && (
-            <UserInfoCard
-              host={host}
-              avatarSize="md"
-              showRole={false}
-              clickable={true}
-              padding="none"
-              showBorder={false}
-              className="mb-0"
-            />
+      {/* User Info and Actions */}
+      {(showUserInfo || onShare || onSave) && (
+        <div className="flex items-start justify-between">
+          {showUserInfo && (
+            <div className="flex items-center gap-3">
+              {displayUser && (
+                <UserInfoCard
+                  user={displayUser}
+                  avatarSize="md"
+                  showRole={false}
+                  clickable={true}
+                  padding="none"
+                  showBorder={false}
+                  className="mb-0"
+                />
+              )}
+            </div>
+          )}
+
+          {/* Share and Save Buttons */}
+          {(onShare || onSave) && (
+            <div className="flex items-center gap-2">
+              {onShare && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-full border border-border hover:bg-accent"
+                  onClick={onShare}
+                  aria-label="Share service"
+                >
+                  <Share2 className="h-4 w-4" />
+                </Button>
+              )}
+              {onSave && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-full border border-border hover:bg-accent"
+                  onClick={onSave}
+                  aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
+                >
+                  <Heart
+                    className={cn(
+                      'h-4 w-4 transition-colors',
+                      isSaved && 'fill-primary text-primary'
+                    )}
+                  />
+                </Button>
+              )}
+            </div>
           )}
         </div>
-
-        {/* Share and Save Buttons */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 rounded-full border border-border hover:bg-accent"
-            onClick={onShare}
-            aria-label="Share service"
-          >
-            <Share2 className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 rounded-full border border-border hover:bg-accent"
-            onClick={onSave}
-            aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
-          >
-            <Heart
-              className={cn(
-                'h-4 w-4 transition-colors',
-                isSaved && 'fill-primary text-primary'
-              )}
-            />
-          </Button>
-        </div>
-      </div>
+      )}
 
       {/* Service Title */}
-      <h1 className="text-[26px] font-semibold leading-[32px] text-foreground">
-        {service.title}
-      </h1>
+      {showTitle && service.title && (
+        <h1 className="text-[26px] font-semibold leading-[32px] text-foreground">
+          {service.title}
+        </h1>
+      )}
 
       {/* Service Description */}
       {service.fullDescription && (

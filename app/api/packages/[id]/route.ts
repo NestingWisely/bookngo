@@ -30,7 +30,7 @@ export async function PUT(
     const validationResult = servicePackageUpdateSchema.safeParse(body)
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'Validation error', details: validationResult.error.errors },
+        { error: 'Validation error', details: validationResult.error.issues },
         { status: 400 }
       )
     }

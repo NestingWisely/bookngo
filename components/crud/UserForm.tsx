@@ -17,8 +17,9 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Loader2 } from 'lucide-react'
-import { type User } from '@/types'
+import { type User, type Profile } from '@/types'
 import { cn } from '@/lib/utils'
+import { ImageUploader } from '@/components/image/ImageUploader'
 
 const userFormSchema = z.object({
   id: z.string().uuid('ID must be a valid UUID').optional(),
@@ -33,18 +34,22 @@ export type UserFormData = z.infer<typeof userFormSchema>
 
 export interface UserFormProps {
   user?: User
+  profile?: Profile
   onSubmit: (data: UserFormData) => Promise<void>
   onCancel?: () => void
   isLoading?: boolean
   className?: string
+  onProfileUpdate?: (profile: Profile) => void
 }
 
 export function UserForm({
   user,
+  profile,
   onSubmit,
   onCancel,
   isLoading = false,
   className,
+  onProfileUpdate,
 }: UserFormProps) {
   const form = useForm<UserFormData>({
     resolver: zodResolver(userFormSchema),
@@ -52,13 +57,34 @@ export function UserForm({
       first_name: user?.first_name || '',
       last_name: user?.last_name || '',
       email: user?.email || '',
-      phone: user?.phone || '',
-      location: user?.location || '',
+      phone: profile?.phone || '',
+      location: profile?.location || '',
     },
   })
 
+  React.useEffect(() => {
+    if (user) {
+      form.setValue('first_name', user.first_name)
+      form.setValue('last_name', user.last_name)
+      form.setValue('email', user.email)
+    }
+    if (profile) {
+      form.setValue('phone', profile.phone || '')
+      form.setValue('location', profile.location || '')
+    }
+  }, [user, profile, form])
+
   const handleSubmit = async (data: UserFormData) => {
     await onSubmit(data)
+  }
+
+  const getUserInitials = () => {
+    const firstName = form.watch('first_name') || user?.first_name || ''
+    const lastName = form.watch('last_name') || user?.last_name || ''
+    if (firstName && lastName) {
+      return `${firstName[0]}${lastName[0]}`.toUpperCase()
+    }
+    return 'U'
   }
 
   return (
@@ -67,6 +93,52 @@ export function UserForm({
         onSubmit={form.handleSubmit(handleSubmit)}
         className={cn('space-y-6', className)}
       >
+        {/* Avatar Upload */}
+        {profile && (
+          <div className="space-y-2">
+            <Label>Avatar</Label>
+            <ImageUploader
+              currentImageUrl={profile?.avatar_image?.url}
+              onImageChange={async (imageId, imageUrl) => {
+                if (!profile) return
+                try {
+                  const response = await fetch(`/api/profiles/${profile.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ avatar_image_id: imageId || null }),
+                  })
+
+                  if (response.ok) {
+                    const updatedProfile = await response.json()
+                    // Ensure we have the avatar_image relation
+                    if (updatedProfile && !updatedProfile.avatar_image && imageId) {
+                      // If the response doesn't include the relation, refetch the profile
+                      const refetchResponse = await fetch(`/api/profiles/${profile.id}`)
+                      if (refetchResponse.ok) {
+                        const refetchedProfile = await refetchResponse.json()
+                        onProfileUpdate?.(refetchedProfile)
+                      } else {
+                        onProfileUpdate?.(updatedProfile)
+                      }
+                    } else {
+                      onProfileUpdate?.(updatedProfile)
+                    }
+                  } else {
+                    throw new Error('Failed to update avatar')
+                  }
+                } catch (error) {
+                  console.error('Error updating avatar:', error)
+                  throw error
+                }
+              }}
+              variant="avatar"
+              folder="avatars"
+              title="Crop Avatar"
+              description="Select the area to use for your avatar. The image will be cropped to a square (1:1 aspect ratio)."
+            />
+          </div>
+        )}
+
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
             control={form.control}
