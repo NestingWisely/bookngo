@@ -5,6 +5,9 @@ import { Footer } from '@/components/Footer'
 import { type Category, type Service, type NavigationItem } from '@/types'
 import { getCategories, getServices, getServiceCountsByCategory } from '@/lib/supabase/queries'
 
+// Force dynamic rendering since we use cookies for Supabase client
+export const dynamic = 'force-dynamic'
+
 // Navigation items for header
 const navigationItems: NavigationItem[] = [
   { label: 'Homes', href: '/', active: false },
