@@ -545,7 +545,7 @@ export default function ProfilePage() {
             <CardContent>
                   <UserForm 
                     user={user} 
-                    profile={profile}
+                    profile={profile ?? undefined}
                     onSubmit={handleUpdate}
                     onProfileUpdate={async (updatedProfile) => {
                       setProfile(updatedProfile)
